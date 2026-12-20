@@ -1,0 +1,274 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block content %}
+<div class="stack">
+  <div class="notice info" role="note">
+    {{ icon('lock') }}
+    <div>
+      <p><strong>Private, in-memory processing.</strong> Uploaded raster images (JPG, JPEG, PNG, WebP, AVIF, GIF, BMP, TIFF, ICO, PPM, TGA, PCX, QOI, JPEG&nbsp;2000 and more) are decoded in memory, stripped of all EXIF/ICC/text metadata, and never saved, cached or logged on the server. Compression runs only when you click <strong>Process Image</strong>.</p>
+    </div>
+  </div>
+
+  <div class="lab studio-lab">
+    <form class="panel controls" id="ic-form" novalidate autocomplete="off" aria-label="Image compression controls">
+      <div class="panel-head"><h2>Controls</h2><span class="sub" id="ic-profile-badge">{{ app_config.profile }}</span></div>
+      <div class="panel-body">
+        <div class="field">
+          <span class="label">Source image</span>
+          <div class="dropzone studio-dropzone" id="ic-dropzone" role="region" aria-label="Upload an image">
+            {{ icon('upload') }}
+            <p class="small"><strong>Drop any raster image here</strong></p>
+            <p class="hint" id="ic-upload-limits">JPG, PNG, WebP, AVIF, GIF, BMP, TIFF, ICO, etc. &middot; max 4 MB</p>
+            <button type="button" class="btn btn-sm" id="ic-browse-btn">{{ icon('file') }}Browse Image</button>
+            <input class="sr-only" type="file" id="ic-file" accept="image/*,.jpg,.jpeg,.jpe,.jfif,.pjpeg,.pjp,.mpo,.png,.apng,.webp,.avif,.avifs,.gif,.bmp,.dib,.tif,.tiff,.ico,.cur,.ppm,.pgm,.pbm,.pnm,.pfm,.tga,.icb,.vda,.vst,.pcx,.dcx,.qoi,.jp2,.j2k,.j2c,.jpc,.jpf,.jpx,.dds,.sgi,.bw,.rgb,.rgba,.ras,.xbm,.xpm,.icns,.psd,.heic,.heif,.hif">
+          </div>
+          <div class="err" id="ic-file-err" role="alert" hidden></div>
+        </div>
+
+        <div id="ic-preview-card" class="studio-preview-card" hidden>
+          <img id="ic-source-preview" alt="Selected source image preview">
+          <div class="studio-preview-meta">
+            <strong id="ic-source-name">Selected image</strong>
+            <span id="ic-source-dims" class="small mono muted"></span>
+            <span id="ic-source-size" class="small faint"></span>
+          </div>
+        </div>
+        <div id="ic-resize-notice" class="notice warn small" role="status" hidden style="margin-bottom:var(--s4)"></div>
+
+        <fieldset class="field">
+          <legend class="label">Method</legend>
+          <div class="method-cards" role="radiogroup" aria-label="Image processing method">
+            <label class="method-card">
+              <input type="radio" name="method" value="svd" checked>
+              <div>
+                <strong>Truncated SVD</strong>
+                <span>Any photo (RGB or grayscale). Exact A &approx; U<sub>k</sub>&Sigma;<sub>k</sub>V<sub>k</sub><sup>T</sup>; preserves width &times; height.</span>
+              </div>
+            </label>
+            <label class="method-card">
+              <input type="radio" name="method" value="fashion_pca">
+              <div>
+                <strong>Fashion-MNIST PCA</strong>
+                <span>Clothing model only (28&times;28 grayscale, 784 &rarr; k). Unsuitable for general photos.</span>
+              </div>
+            </label>
+          </div>
+        </fieldset>
+
+        <div id="ic-fashion-opts" class="field" hidden>
+          <div class="notice warn small" style="margin-bottom:var(--s3)">
+            {{ icon('alert') }}
+            <p>Trained on 5,000 <strong>28&times;28 grayscale clothing images</strong> (bright items on dark backgrounds). Do not treat reconstructions of general photographs as valid compression, and no class label is predicted.</p>
+          </div>
+          <label class="check" style="margin-bottom:8px">
+            <input type="checkbox" id="ic-aspect-pad" name="aspect_pad">
+            <span>Preserve aspect ratio<span class="hint" style="display:block">Square-pad with border luminance before resizing to 28&times;28.</span></span>
+          </label>
+          <label class="check">
+            <input type="checkbox" id="ic-invert" name="invert">
+            <span>Invert brightness<span class="hint" style="display:block">Helpful for dark clothing on a bright/white background.</span></span>
+          </label>
+        </div>
+
+        <div class="field">
+          <label for="ic-rank">
+            <span id="ic-rank-label">Compression rank (k)</span>
+            <output class="range-out" id="ic-rank-out" for="ic-rank">50</output>
+          </label>
+          <input id="ic-rank" type="range" name="rank" min="1" max="{{ app_config.max_svd_rank }}" step="1" value="50">
+          <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
+            <input id="ic-rank-num" type="number" min="1" max="{{ app_config.max_svd_rank }}" step="1" value="50" inputmode="numeric" aria-label="Numeric rank value" style="max-width:110px">
+            <span class="hint" id="ic-rank-estimate" style="flex:1"></span>
+          </div>
+          <div class="hint" id="ic-rank-hint">Adjust freely — processing starts only when you click Process Image.</div>
+        </div>
+
+        <div class="field" style="margin-bottom:var(--s2)">
+          <span class="label">Quick presets</span>
+          <div class="kbar" id="ic-presets" role="group" aria-label="Compression detail presets">
+            <button type="button" class="kbtn" data-preset="low">Low</button>
+            <button type="button" class="kbtn" data-preset="medium">Medium</button>
+            <button type="button" class="kbtn" data-preset="high">High</button>
+            <button type="button" class="kbtn" data-preset="full">Full rank</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary" id="ic-process-btn">{{ icon('play') }}Process Image</button>
+        <button type="button" class="btn" id="ic-reset-btn" title="Reset image and settings">{{ icon('reset') }}Reset</button>
+      </div>
+    </form>
+
+    <div class="results" id="ic-results" aria-live="polite">
+      <section class="panel" aria-label="Sample photographs">
+        <div class="panel-head">
+          <h2>Try a sample photograph</h2>
+          <span class="sub">original &amp; procedural images &mdash; no upload required</span>
+        </div>
+        <div class="panel-body">
+          <div class="sample-strip" id="ic-samples" role="group" aria-label="Built-in sample images">
+            <p class="small muted">Loading sample photographs&hellip;</p>
+          </div>
+        </div>
+      </section>
+
+      <div id="ic-progress" class="panel" hidden>
+        <div class="panel-body">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
+            <span class="spinner" aria-hidden="true"></span>
+            <strong id="ic-progress-text">Processing image on server&hellip;</strong>
+          </div>
+          <div class="progress-bar" role="progressbar" aria-label="Processing image" aria-valuemin="0" aria-valuemax="100"><div class="progress-fill"></div></div>
+        </div>
+      </div>
+
+      <div id="ic-error"></div>
+
+      <div id="ic-empty" class="panel">
+        <div class="empty">
+          {{ icon('sliders') }}
+          <h3>Select a sample or upload an image</h3>
+          <p>Choose one of the sample photographs above or drop any raster image (JPG, PNG, WebP, AVIF, GIF, BMP, TIFF, ICO, PPM, TGA, QOI, JPEG&nbsp;2000, etc.) on the left, adjust the rank or principal components, and click <strong>Process Image</strong>.</p>
+        </div>
+      </div>
+
+      <div id="ic-output" class="stack" hidden>
+        <div id="ic-resultbar"></div>
+        <div id="ic-warnings"></div>
+
+        <section class="panel" aria-label="Visual comparison">
+          <div class="panel-head">
+            <div>
+              <h2 id="ic-view-title">Visual comparison</h2>
+              <span class="sub mono" id="ic-equation"></span>
+            </div>
+            <div class="btn-row">
+              <button type="button" class="btn btn-sm btn-primary" id="ic-dl-png">{{ icon('download') }}Reconstructed PNG</button>
+              <button type="button" class="btn btn-sm" id="ic-dl-npz">{{ icon('download') }}Compressed .npz</button>
+            </div>
+          </div>
+
+          <div class="tabs" role="tablist" aria-label="Comparison view mode" id="ic-view-tabs">
+            <button class="tab" role="tab" id="tab-ic-side" aria-controls="pane-ic-side" aria-selected="true" type="button">Side by side</button>
+            <button class="tab" role="tab" id="tab-ic-slider" aria-controls="pane-ic-slider" aria-selected="false" type="button" tabindex="-1">Before / After slider</button>
+            <button class="tab" role="tab" id="tab-ic-zoom" aria-controls="pane-ic-zoom" aria-selected="false" type="button" tabindex="-1">Magnify &amp; zoom</button>
+          </div>
+
+          <div class="tabpanel panel-body" id="pane-ic-side" role="tabpanel" aria-labelledby="tab-ic-side">
+            <div class="studio-compare-grid" id="ic-side-grid">
+              <figure class="studio-fig">
+                <div class="studio-img-frame"><img id="ic-img-orig" alt="Original processed image"></div>
+                <figcaption><strong>Original</strong><span id="ic-cap-orig"></span></figcaption>
+              </figure>
+              <figure class="studio-fig" id="ic-fig-model-input" hidden>
+                <div class="studio-img-frame"><img id="ic-img-model-input" class="pixelated" alt="Preprocessed 28 by 28 grayscale model input"></div>
+                <figcaption><strong>Model input (28&times;28)</strong><span id="ic-cap-input">grayscale, normalised 0&ndash;1</span></figcaption>
+              </figure>
+              <figure class="studio-fig">
+                <div class="studio-img-frame"><img id="ic-img-recon" alt="Reconstructed image"></div>
+                <figcaption><strong id="ic-cap-recon-title">Reconstructed</strong><span id="ic-cap-recon"></span></figcaption>
+              </figure>
+              <figure class="studio-fig">
+                <div class="studio-img-frame"><img id="ic-img-heat" alt="Absolute pixel reconstruction error heatmap"></div>
+                <figcaption><strong>Error heatmap</strong><span id="ic-cap-heat"></span></figcaption>
+                <div class="heatmap-legend" aria-hidden="true">
+                  <span class="mono">0</span>
+                  <div class="heatmap-ramp"></div>
+                  <span class="mono" id="ic-heat-max">0.000</span>
+                </div>
+                <div class="hint" id="ic-heat-stats"></div>
+              </figure>
+            </div>
+          </div>
+
+          <div class="tabpanel panel-body" id="pane-ic-slider" role="tabpanel" aria-labelledby="tab-ic-slider" hidden>
+            <p class="small muted" id="ic-slider-note" style="margin-bottom:var(--s3)">Drag the divider or use the slider below (keyboard arrow keys supported) to compare before and after.</p>
+            <div class="ba-wrap">
+              <div class="ba-stage" id="ic-ba-stage">
+                <img id="ic-ba-after" alt="Reconstructed image (after)">
+                <div class="ba-before-clip" id="ic-ba-clip">
+                  <img id="ic-ba-before" alt="Reference image (before)">
+                </div>
+                <div class="ba-divider" id="ic-ba-divider" aria-hidden="true"><span></span></div>
+                <span class="ba-label ba-label-l" id="ic-ba-label-l">Original</span>
+                <span class="ba-label ba-label-r" id="ic-ba-label-r">Reconstructed</span>
+              </div>
+              <div class="field" style="margin:var(--s3) 0 0">
+                <label for="ic-ba-range">Reveal split <output class="range-out" id="ic-ba-out" for="ic-ba-range">50%</output></label>
+                <input type="range" id="ic-ba-range" min="0" max="100" value="50" step="1">
+              </div>
+            </div>
+          </div>
+
+          <div class="tabpanel panel-body" id="pane-ic-zoom" role="tabpanel" aria-labelledby="tab-ic-zoom" hidden>
+            <div class="chart-toolbar" style="padding:0 0 var(--s3);border-bottom:1px solid var(--border);margin-bottom:var(--s3)">
+              <div class="seg" role="radiogroup" aria-label="Magnification level" id="ic-zoom-levels">
+                <label><input type="radio" name="ic-zoom" value="1" checked>1&times;</label>
+                <label><input type="radio" name="ic-zoom" value="2">2&times;</label>
+                <label><input type="radio" name="ic-zoom" value="4">4&times;</label>
+                <label><input type="radio" name="ic-zoom" value="8">8&times;</label>
+              </div>
+              <label class="check"><input type="checkbox" id="ic-zoom-pixelated" checked><span>Crisp pixels (nearest-neighbour)</span></label>
+            </div>
+            <div class="grid-2">
+              <div>
+                <div class="small muted" style="margin-bottom:6px"><strong id="ic-zoom-orig-label">Original</strong> (scroll to pan)</div>
+                <div class="zoom-viewport" id="ic-zoom-left"><img id="ic-zoom-orig" alt="Magnified original image"></div>
+              </div>
+              <div>
+                <div class="small muted" style="margin-bottom:6px"><strong id="ic-zoom-recon-label">Reconstructed</strong> (synchronised scroll)</div>
+                <div class="zoom-viewport" id="ic-zoom-right"><img id="ic-zoom-recon" alt="Magnified reconstructed image"></div>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div id="ic-kpis"></div>
+
+        <div class="grid-2">
+          <section class="panel" aria-label="Quality metrics">
+            <div class="panel-head"><h2>Reconstruction quality metrics</h2><span class="sub">unclipped vs display-clipped</span></div>
+            <div id="ic-quality-table"></div>
+            <div class="panel-body small faint" id="ic-quality-note"></div>
+          </section>
+
+          <section class="panel" aria-label="Storage and compression analysis">
+            <div class="panel-head"><h2>Estimated vs actual storage</h2><span class="sub">honest byte accounting</span></div>
+            <div id="ic-storage-table"></div>
+            <div class="panel-body small faint" id="ic-storage-note"></div>
+          </section>
+        </div>
+
+        <div class="grid-2">
+          <section class="panel" id="ic-spectrum-panel" aria-label="Singular value spectrum">
+            <div class="panel-head">
+              <h2>Singular value spectrum</h2>
+              <div class="seg" role="radiogroup" aria-label="Spectrum chart mode">
+                <label><input type="radio" name="ic-spec-mode" value="energy" checked>Energy %</label>
+                <label><input type="radio" name="ic-spec-mode" value="sv">Singular values</label>
+              </div>
+            </div>
+            <div class="chart short" id="ic-chart-spectrum" role="img" aria-label="Singular value spectrum and cumulative energy"></div>
+            <div class="chart-caption" id="ic-chart-spectrum-caption"></div>
+          </section>
+
+          <section class="panel" aria-label="Storage size comparison chart">
+            <div class="panel-head"><h2>Size comparison (KB)</h2><span class="sub">encoded files vs matrix representation</span></div>
+            <div class="chart short" id="ic-chart-storage" role="img" aria-label="Bar chart comparing file sizes and low-rank representation size"></div>
+            <div class="chart-caption" id="ic-chart-storage-caption"></div>
+          </section>
+        </div>
+
+        <section class="panel" aria-label="Technical notes and caveats">
+          <div class="panel-head"><h2>Notes &amp; methodology</h2></div>
+          <div class="panel-body"><ul class="list-tight small muted" id="ic-notes"></ul></div>
+        </section>
+
+        <div id="ic-exports"></div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/image_compression.js', v=app_version) }}"></script>{% endblock %}

@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, scaling_select %}
+{% from "_panels.html" import scatter_panel, chart_panel %}
+{% block content %}
+<div class="stack">
+  <div class="notice warn" role="note">{{ icon('lock') }}<div>
+    <p><strong>Do not upload confidential or personal data.</strong> Your file is read into memory, analysed and discarded. It is not saved to disk, cached or logged, and the server keeps no copy after the response. The row inspector therefore cannot show original values for uploaded data.</p>
+  </div></div>
+
+  <section class="panel" aria-label="Choose a CSV file">
+    <div class="panel-head"><h2>Choose a file</h2><span class="sub" id="limits-line"></span></div>
+    <div class="panel-body">
+      <label class="dropzone" id="dropzone" for="f-file" style="display:block;cursor:pointer">
+        {{ icon('upload') }}
+        <p><strong>Drop a CSV file here</strong> or <span class="link-like">browse your files</span></p>
+        <p class="small muted">One header row, comma-separated, UTF-8. Numeric columns become features. One text or integer column can be the label.</p>
+        <input class="sr-only" type="file" id="f-file" accept=".csv,text/csv">
+      </label>
+      <div id="file-status" class="small muted" style="margin-top:var(--s3)" aria-live="polite"></div>
+    </div>
+  </section>
+
+  <div id="up-error"></div>
+
+  <section class="panel" id="inspect-panel" hidden aria-label="File summary">
+    <div class="panel-head"><h2>What was found in the file</h2><span class="sub" id="inspect-sub"></span></div>
+    <div id="inspect-kpis"></div>
+    <div class="panel-body" id="inspect-warnings"></div>
+    <div class="tablewrap"><div id="column-table"></div></div>
+    <div class="panel-body"><h3>First rows</h3><div class="tablewrap"><div id="preview-table"></div></div></div>
+  </section>
+
+  <form class="panel" id="run-form" hidden autocomplete="off" aria-label="Analysis settings">
+    <div class="panel-head"><h2>Choose columns and a method</h2></div>
+    <div class="panel-body">
+      <div class="grid-3" style="align-items:start">
+        <div class="field">
+          <label for="f-label">Label column (colours points)</label>
+          <select id="f-label" name="label_column"><option value="">None</option></select>
+          <div class="hint">Optional. Used only for colour, silhouette-style checks and legend. It is never a feature.</div>
+        </div>
+        <div class="field">
+          <label for="f-idcol">Row id column</label>
+          <select id="f-idcol" name="id_column"><option value="">None (use row numbers)</option></select>
+          <div class="hint">Optional. Shown on hover and in exports.</div>
+        </div>
+        <div class="field">
+          <label for="f-scaling">Feature scaling</label>
+          <select id="f-scaling" name="scaling">
+            <option value="standard" selected>StandardScaler (z-score)</option>
+            <option value="minmax">MinMaxScaler (0 to 1)</option>
+            <option value="none">None</option>
+          </select>
+          <div class="hint">Standardise unless every column already shares a unit. PCA and t-SNE are scale-sensitive.</div>
+        </div>
+      </div>
+
+      <fieldset class="field">
+        <legend class="label">Feature columns <span class="faint" id="feat-count"></span></legend>
+        <div class="btn-row" style="margin-bottom:var(--s2)">
+          <button type="button" class="btn btn-sm" id="feat-all">Select all</button>
+          <button type="button" class="btn btn-sm" id="feat-none">Clear</button>
+        </div>
+        <div class="chips" id="feature-chips" role="group" aria-label="Numeric columns to use as features"></div>
+        <div class="err" id="err-features" role="alert" hidden></div>
+      </fieldset>
+
+      <fieldset class="field">
+        <legend class="label">Method</legend>
+        <div class="seg" role="radiogroup" aria-label="Method">
+          <label><input type="radio" name="algo" value="pca" checked>PCA</label>
+          <label><input type="radio" name="algo" value="tsne">t-SNE</label>
+          <label id="algo-umap-label"><input type="radio" name="algo" value="umap">UMAP</label>
+        </div>
+        <div class="hint" id="algo-hint"></div>
+      </fieldset>
+
+      <div class="grid-3" id="params-grid" style="align-items:start">
+        <div class="field" data-for="pca tsne umap">
+          <label for="f-ncomp">Output dimensions</label>
+          <select id="f-ncomp" name="n_components"><option value="2">2D plot</option><option value="3">3D plot</option></select>
+        </div>
+        <div class="field" data-for="pca">
+          <label for="f-pcak">PCA components</label>
+          <input id="f-pcak" type="number" name="pca_k" min="2" max="200" value="10" step="1" inputmode="numeric">
+          <div class="hint" id="hint-pcak">How many components PCA computes (at most the number of features and rows).</div>
+        </div>
+        <div class="field" data-for="tsne">
+          <label for="f-perp">Perplexity</label>
+          <input id="f-perp" type="number" name="perplexity" min="2" max="1000" value="30" step="1" inputmode="numeric">
+          <div class="hint">Roughly the neighbourhood size. Must be smaller than the number of rows used.</div>
+        </div>
+        <div class="field" data-for="tsne">
+          <label for="f-iter">Max iterations</label>
+          <input id="f-iter" type="number" name="max_iter" min="300" max="1000" value="500" step="50" inputmode="numeric">
+        </div>
+        <div class="field" data-for="umap">
+          <label for="f-nn">Neighbours</label>
+          <input id="f-nn" type="number" name="n_neighbors" min="2" max="200" value="15" step="1" inputmode="numeric">
+        </div>
+        <div class="field" data-for="umap">
+          <label for="f-md">Minimum distance</label>
+          <input id="f-md" type="number" name="min_dist" min="0" max="1" value="0.1" step="0.05" inputmode="decimal">
+        </div>
+        <div class="field" data-for="pca tsne umap">
+          <label for="f-seed">Random seed</label>
+          <input id="f-seed" type="number" name="seed" min="0" max="2147483647" value="42" step="1" inputmode="numeric">
+        </div>
+        <div class="field" data-for="pca tsne">
+          <label class="check"><input type="checkbox" name="drop_duplicates"><span>Remove duplicate rows first</span></label>
+        </div>
+      </div>
+      <div class="hint" id="rows-hint"></div>
+    </div>
+    <div class="panel-body" style="padding-top:0">
+      <div class="btn-row">
+        <button type="submit" class="btn btn-primary" id="run-btn">{{ icon('play') }}Run analysis</button>
+        <button type="button" class="btn" id="clear-btn">{{ icon('x') }}Remove file</button>
+      </div>
+    </div>
+  </form>
+
+  <div class="results" id="up-results" hidden aria-live="polite">
+    <div id="resultbar"></div>
+    <div id="kpis"></div>
+    <section class="panel" id="na-panel" hidden aria-label="Metrics that do not apply to this method">
+      <div class="panel-head"><h2>Not applicable to this method</h2><span class="sub">shown as N/A on purpose; nothing is estimated</span></div>
+      <div id="na"></div>
+    </section>
+    {{ scatter_panel('scatter', 'Embedding of your data') }}
+    <div class="grid-2" id="variance-charts" hidden>
+      {{ chart_panel('chart-var-bar', 'Explained variance per component', '', 'short') }}
+      {{ chart_panel('chart-var-cum', 'Cumulative explained variance', '', 'short') }}
+    </div>
+    <div class="panel">
+      <div class="panel-head"><h2>Read this result with care</h2></div>
+      <div class="panel-body"><ul class="list-tight muted" id="notes"></ul></div>
+    </div>
+    <section class="panel" aria-label="Settings used">
+      <div class="panel-head"><h2>Settings and preprocessing used</h2></div>
+      <div class="panel-body" id="prep"></div>
+    </section>
+    <div id="exports"></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/upload.js', v=app_version) }}"></script>{% endblock %}

@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, select_field, number_field, range_field, check_field, seg_field, dataset_select, scaling_select %}
+{% from "_panels.html" import scatter_panel %}
+{% block content %}
+<div class="lab">
+  <form class="panel controls" id="lab-form" novalidate autocomplete="off" aria-label="t-SNE parameters">
+    <div class="panel-head"><h2>Parameters</h2></div>
+    <div class="panel-body">
+      {{ dataset_select(dataset_options, 'fashion_mnist') }}
+      {{ range_field('sample_size', 'Sample size', 500, 50, 500, 50, 'Live t-SNE is capped on this server. Press Run analysis; sliders never start a run.', limit='max_tsne_samples') }}
+      {{ number_field('perplexity', 'Perplexity', 30, 2, 200, 1, 'Roughly the number of neighbours each point considers. Must be smaller than the sample size; 5 to 50 is typical.', 'float') }}
+      <div class="field">
+        <label for="f-learning_rate">Learning rate</label>
+        <input id="f-learning_rate" type="text" name="learning_rate" value="auto" data-type="auto" inputmode="decimal" pattern="auto|[0-9]+(\.[0-9]+)?">
+        <div class="hint">"auto" (recommended) or a number from 10 to 1000.</div>
+      </div>
+      {{ range_field('max_iter', 'Maximum iterations', 500, 300, 750, 50, 'More iterations are slower and usually change the picture little after a few hundred.', limit='max_tsne_iter') }}
+      {{ number_field('seed', 'Random seed', 42, 0, 2147483647) }}
+      {{ select_field('init', 'Initialisation', [('pca','PCA (more stable)'),('random','Random')], 'pca') }}
+      {{ check_field('pca_preprocess', 'PCA pre-reduction before t-SNE', True, 'Standard practice for high-dimensional data: denoises and speeds up neighbour search.') }}
+      {{ number_field('pca_components', 'PCA components for pre-reduction', 50, 2, 200, 1, '') }}
+      {{ seg_field('n_components', 'Embedding dimensions', [(2,'2D'),(3,'3D')], 2) }}
+      {{ scaling_select() }}
+    </div>
+    <div class="actions">
+      <button type="submit" class="btn btn-primary" id="run-btn">{{ icon('play') }}Run analysis</button>
+      <button type="button" class="btn" id="reset-btn" title="Reset all parameters to their defaults">{{ icon('reset') }}Reset</button>
+    </div>
+  </form>
+
+  <div class="results" id="results" aria-live="polite">
+    <div id="error-slot"></div>
+    <div id="resultbar"></div>
+    <div id="kpis"></div>
+    <section class="panel" id="na-panel" hidden aria-label="Metrics that do not apply to this method">
+      <div class="panel-head"><h2>Not applicable to this method</h2><span class="sub">shown as N/A on purpose; nothing is estimated</span></div>
+      <div id="na"></div>
+    </section>
+
+    {{ scatter_panel('scatter', 't-SNE embedding') }}
+
+    <div class="panel">
+      <div class="panel-head"><h2>Read this plot with care</h2></div>
+      <div class="panel-body"><ul class="list-tight muted" id="notes"></ul></div>
+    </div>
+    <section class="panel" aria-label="Parameters used">
+      <div class="panel-head"><h2>Parameters and preprocessing used</h2></div>
+      <div class="panel-body" id="prep"></div>
+    </section>
+    <div id="exports"></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/tsne.js', v=app_version) }}"></script>{% endblock %}

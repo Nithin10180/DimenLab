@@ -1,0 +1,28 @@
+name: tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  pytest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements*.txt
+      - name: Install
+        run: pip install -r requirements-dev.txt
+      - name: Run tests
+        # No network, no Fashion-MNIST download: the tests use the small bundled sample and built-in datasets.
+        run: python -m pytest
+      - name: Check Gunicorn configuration
+        run: gunicorn --check-config --config gunicorn.conf.py wsgi:app

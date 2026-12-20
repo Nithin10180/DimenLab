@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, select_field, number_field, range_field, check_field, seg_field, dataset_select, scaling_select %}
+{% from "_panels.html" import scatter_panel, chart_panel %}
+{% block content %}
+<div class="lab">
+  <form class="panel controls" id="lab-form" novalidate autocomplete="off" aria-label="PCA parameters">
+    <div class="panel-head"><h2>Parameters</h2></div>
+    <div class="panel-body">
+      {{ dataset_select(dataset_options, 'fashion_mnist', 'Fashion-MNIST uses the bundled sample (5,000 training-set images).') }}
+      {{ number_field('n_components', 'Principal components', 120, 1, 200, 1, 'Output dimensionality. 784 to 120 reproduces the original academic project.') }}
+      {{ range_field('sample_size', 'Sample size', 2000, 50, 2000, 50, 'Rows drawn with a seeded, class-proportional sample. Smaller datasets use all rows.', limit='max_pca_samples') }}
+      {{ scaling_select() }}
+      {{ number_field('seed', 'Random seed', 42, 0, 2147483647, 1, 'Same seed, same sample, same result.') }}
+      {{ select_field('svd_solver', 'SVD solver', [('auto','auto'),('full','full (exact)'),('covariance_eigh','covariance_eigh'),('arpack','arpack (truncated)'),('randomized','randomized')], 'auto', 'Solvers other than auto/full may reject some component counts; the server checks.') }}
+      {{ seg_field('viz_dims', 'Plot dimensions computed', [(2,'2D'),(3,'3D')], 3) }}
+      {{ check_field('variance_targets', 'Find components for 90, 95 and 99% variance', True, 'Fits every component of this sample (exact solver), so it takes a little longer.') }}
+      {{ check_field('drop_duplicates', 'Remove duplicate rows', False) }}
+    </div>
+    <div class="actions">
+      <button type="submit" class="btn btn-primary" id="run-btn">{{ icon('play') }}Run analysis</button>
+      <button type="button" class="btn" id="reset-btn" title="Reset all parameters to their defaults">{{ icon('reset') }}Reset</button>
+    </div>
+  </form>
+
+  <div class="results" id="results" aria-live="polite">
+    <div id="error-slot"></div>
+    <div id="resultbar"></div>
+    <div>
+      <div id="kpis"></div>
+      <div class="formula-line" id="formula" style="border:1px solid var(--border);border-top:0"></div>
+    </div>
+
+    {{ scatter_panel('scatter', 'PCA projection') }}
+
+    <div class="grid-2">
+      {{ chart_panel('chart-var-bar', 'Explained variance per component', '', 'short') }}
+      {{ chart_panel('chart-var-cum', 'Cumulative explained variance', '', 'short') }}
+    </div>
+    <div class="grid-2">
+      <section class="panel" aria-label="Scree plot">
+        <div class="panel-head"><h2>Scree plot<span class="sub">eigenvalue per component</span></h2><label class="check"><input type="checkbox" id="scree-log"><span>Log scale</span></label></div>
+        <div class="chart short" id="chart-scree" role="img" aria-label="Scree plot of eigenvalues"></div>
+        <div class="chart-caption" id="chart-scree-caption"></div>
+      </section>
+      <section class="panel" aria-label="Reconstruction error versus components">
+        <div class="panel-head"><h2>Reconstruction error vs components</h2><label class="check"><input type="checkbox" id="recon-log"><span>Log scale</span></label></div>
+        <div class="chart short" id="chart-recon" role="img" aria-label="Reconstruction MSE as a function of the number of components"></div>
+        <div class="chart-caption" id="chart-recon-caption"></div>
+      </section>
+    </div>
+
+    <section class="panel" id="targets-panel" hidden aria-label="Components needed for a variance target">
+      <div class="panel-head"><h2>Components needed to keep a target share of variance</h2></div>
+      <div class="panel-body" id="targets"></div>
+    </section>
+    <section class="panel" aria-label="Principal component loadings">
+      <div class="panel-head"><h2 id="loadings-title">Principal component loadings</h2></div>
+      <div class="panel-body" id="loadings"></div>
+    </section>
+    <section class="panel" aria-label="Preprocessing and settings">
+      <div class="panel-head"><h2>Preprocessing and settings used</h2></div>
+      <div class="panel-body grid-2"><div id="prep"></div><div><h3 style="margin-bottom:8px">How to read this result</h3><ul class="list-tight small muted" id="notes"></ul></div></div>
+    </section>
+    <div id="exports"></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/pca.js', v=app_version) }}"></script>{% endblock %}

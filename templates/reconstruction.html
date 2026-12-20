@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block content %}
+<div class="stack">
+  <form class="panel" id="recon-controls" autocomplete="off" aria-label="Reconstruction controls">
+    <div class="panel-head"><h2>Choose an image and how many components to keep</h2><span class="sub" id="model-sub"></span></div>
+    <div class="panel-body">
+      <div class="grid-3" style="align-items:end">
+        <fieldset class="field" style="margin:0">
+          <legend class="label">Image set</legend>
+          <div class="seg" role="radiogroup" aria-label="Image set">
+            <label><input type="radio" name="split" value="heldout" checked>Held-out (test)</label>
+            <label><input type="radio" name="split" value="fit">In-sample (train)</label>
+          </div>
+          <div class="hint" id="split-hint"></div>
+        </fieldset>
+        <div class="field" style="margin:0">
+          <label for="f-class">Class</label>
+          <select id="f-class" name="class"><option value="">All classes</option></select>
+        </div>
+        <div class="field" style="margin:0">
+          <span class="label">Image <span class="range-out" id="img-counter" aria-live="polite"></span></span>
+          <div class="btn-row">
+            <button type="button" class="btn" id="prev-btn">{{ icon('chev-l') }}Previous</button>
+            <button type="button" class="btn" id="next-btn">Next{{ icon('chev-r') }}</button>
+            <button type="button" class="btn" id="random-btn">{{ icon('shuffle') }}Random</button>
+          </div>
+        </div>
+      </div>
+      <div class="field" style="margin:var(--s5) 0 var(--s3)">
+        <label for="f-k">Components kept (k) <output class="range-out" id="k-out" for="f-k">50</output></label>
+        <input id="f-k" type="range" name="k" min="1" max="200" value="50" step="1">
+        <div class="hint">Slider moves reuse the first k components of one PCA model fitted offline; nothing is re-fitted.</div>
+      </div>
+      <div class="kbar" id="k-picks" role="group" aria-label="Quick component counts"></div>
+    </div>
+  </form>
+
+  <div id="recon-error"></div>
+
+  <section class="panel" aria-label="Original, reconstruction and error images" id="recon-main">
+    <div class="panel-head"><h2 id="recon-title">Original and reconstruction</h2>
+      <div class="btn-row"><button type="button" class="btn btn-sm btn-primary" id="dl-recon">{{ icon('download') }}Download reconstruction (PNG)</button></div>
+    </div>
+    <div class="panel-body">
+      <div class="recon-views">
+        <figure><img id="img-original" alt="Original image" width="224" height="224"><figcaption>Original<span id="cap-original"></span></figcaption></figure>
+        <figure><img id="img-recon" alt="Reconstruction from the selected components" width="224" height="224"><figcaption><strong id="cap-recon-title">Reconstruction</strong><span id="cap-recon"></span></figcaption></figure>
+        <figure><img id="img-error" alt="Absolute pixel error between original and reconstruction" width="224" height="224"><figcaption>Absolute error<span id="cap-error"></span></figcaption></figure>
+      </div>
+    </div>
+    <div id="recon-kpis"></div>
+    <div class="formula-line" id="recon-formula"></div>
+  </section>
+
+  <section class="panel" aria-label="The same image at different component counts">
+    <div class="panel-head"><h2>The same image at different component counts</h2><span class="sub">click a tile to jump to that k</span></div>
+    <div class="panel-body"><div class="gallery" id="gallery"></div></div>
+  </section>
+
+  <div class="grid-2">
+    <section class="panel" aria-label="Reconstruction error versus components">
+      <div class="panel-head"><h2>Dataset reconstruction MSE vs k</h2><label class="check"><input type="checkbox" id="mse-log"><span>Log scale</span></label></div>
+      <div class="chart short" id="chart-mse" role="img" aria-label="Dataset reconstruction MSE as a function of components, in-sample and held-out"></div>
+      <div class="chart-caption" id="chart-mse-caption"></div>
+    </section>
+    <section class="panel" aria-label="Cumulative explained variance">
+      <div class="panel-head"><h2>Cumulative explained variance vs k</h2></div>
+      <div class="chart short" id="chart-var" role="img" aria-label="Cumulative explained variance as a function of components"></div>
+      <div class="chart-caption" id="chart-var-caption"></div>
+    </section>
+  </div>
+
+  <section class="panel" aria-label="Metric definitions and model provenance">
+    <div class="panel-head"><h2>What these numbers mean</h2></div>
+    <div class="panel-body grid-2">
+      <ul class="list-tight small muted">
+        <li id="def-mse"></li>
+        <li><strong>Image MSE</strong> is for the single image shown. <strong>Dataset MSE</strong> averages over every image in the set (in-sample: the images PCA was fitted on; held-out: test images PCA never saw). Compare held-out to in-sample to see how well the components generalise.</li>
+        <li><strong>Explained variance</strong> is measured on the training images used to fit the model, so it is the same for every image.</li>
+        <li><strong>Feature reduction</strong> = (1 - k / 784) x 100. It counts stored numbers, not retained quality.</li>
+        <li>Clipping to 0-1 is applied only when drawing images; it never touches the MSE.</li>
+      </ul>
+      <div id="model-info"></div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/reconstruction.js', v=app_version) }}"></script>{% endblock %}

@@ -1,0 +1,10 @@
+# Runtime dependencies (pinned to the versions this project was developed and tested with on Python 3.12).
+# Transitive dependencies (Werkzeug, Jinja2, joblib, ...) are resolved by pip.
+Flask==3.1.3
+gunicorn==27.0.1
+numpy==2.5.5
+pandas==3.1.2
+Pillow==13.0.0
+scikit-learn==1.9.1
+scipy==1.18.1
+threadpoolctl==3.8.0

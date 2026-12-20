@@ -1,0 +1,58 @@
+{# Form + icon macros shared by every laboratory page. Field `name`s are read by static/js/lab.js. #}
+{% macro icon(name, cls='') -%}
+<svg class="icon {{ cls }}" aria-hidden="true" focusable="false"><use href="#i-{{ name }}"/></svg>
+{%- endmacro %}
+
+{% macro select_field(name, label, options, value='', hint='', id='') -%}
+<div class="field">
+  <label for="f-{{ id or name }}">{{ label }}</label>
+  <select id="f-{{ id or name }}" name="{{ name }}">
+    {% for opt in options %}
+    <option value="{{ opt[0] }}" {% if opt[0] == value %}selected{% endif %}>{{ opt[1] }}</option>
+    {% endfor %}
+  </select>
+  {% if hint %}<div class="hint" id="hint-{{ id or name }}">{{ hint }}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro number_field(name, label, value, min, max, step=1, hint='', type='int') -%}
+<div class="field">
+  <label for="f-{{ name }}">{{ label }}</label>
+  <input id="f-{{ name }}" type="number" name="{{ name }}" value="{{ value }}" min="{{ min }}" max="{{ max }}" step="{{ step }}" data-type="{{ type }}" inputmode="decimal">
+  <div class="err" id="err-{{ name }}" role="alert" hidden></div>
+  {% if hint %}<div class="hint" id="hint-{{ name }}">{{ hint }}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro range_field(name, label, value, min, max, step=1, hint='', limit='') -%}
+<div class="field">
+  <label for="f-{{ name }}">{{ label }} <output class="range-out" for="f-{{ name }}" id="out-{{ name }}">{{ value }}</output></label>
+  <input id="f-{{ name }}" type="range" name="{{ name }}" value="{{ value }}" min="{{ min }}" max="{{ max }}" step="{{ step }}" data-type="int" {% if limit %}data-limit="{{ limit }}"{% endif %}>
+  {% if hint %}<div class="hint" id="hint-{{ name }}">{{ hint }}</div>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro check_field(name, label, checked=False, hint='') -%}
+<div class="field">
+  <label class="check"><input type="checkbox" name="{{ name }}" data-type="bool" {% if checked %}checked{% endif %}><span>{{ label }}{% if hint %}<span class="hint" style="display:block">{{ hint }}</span>{% endif %}</span></label>
+</div>
+{%- endmacro %}
+
+{% macro seg_field(name, label, options, value) -%}
+<fieldset class="field">
+  <legend class="label">{{ label }}</legend>
+  <div class="seg" role="radiogroup" aria-label="{{ label }}">
+    {% for opt in options %}
+    <label><input type="radio" name="{{ name }}" value="{{ opt[0] }}" data-type="int" {% if opt[0]|string == value|string %}checked{% endif %}>{{ opt[1] }}</label>
+    {% endfor %}
+  </div>
+</fieldset>
+{%- endmacro %}
+
+{% macro dataset_select(options, value='fashion_mnist', hint='') -%}
+{{ select_field('dataset', 'Dataset', options, value, hint) }}
+{%- endmacro %}
+
+{% macro scaling_select(hint='Auto = none for image and synthetic data, standardise for mixed-scale tabular data.') -%}
+{{ select_field('scaling', 'Feature scaling', [('', 'Auto (dataset default)'), ('none', 'None'), ('standard', 'StandardScaler (z-score)'), ('minmax', 'MinMaxScaler (0 to 1)')], '', hint) }}
+{%- endmacro %}

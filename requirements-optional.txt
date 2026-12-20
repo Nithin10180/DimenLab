@@ -1,0 +1,6 @@
+# Optional: enables the UMAP Laboratory and UMAP in Algorithm Comparison.
+# Pulled in separately because it brings numba/llvmlite (large install, slow first call) and is not needed by the core app.
+# Tested with 0.6.0. DimenLab pins UMAP's legacy layout pipeline (compatibility_layout=True) when the installed version supports it.
+umap-learn==0.6.0
+# Optional: enables Apple HEIC/HEIF decoding in Image Compression Studio (uncomment if needed).
+# pillow-heif

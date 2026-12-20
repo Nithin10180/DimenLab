@@ -1,0 +1,120 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block header %}{% endblock %}
+{% block content %}
+<div class="stack">
+  <section class="hero" aria-labelledby="hero-title">
+    <div>
+      <h1 id="hero-title">Explore high-dimensional data. Visualize the invisible.</h1>
+      <p class="tagline">Reduce 784 pixel features to a map you can read, and measure what the reduction cost.</p>
+      <p class="lede">DimenLab runs PCA, t-SNE and (optionally) UMAP with scikit-learn on Fashion-MNIST, seven other built-in datasets and your own CSV. Every plot is interactive, every metric is defined, and anything computed ahead of time says so.</p>
+      <div class="actions btn-row">
+        <a class="btn btn-primary" href="{{ url_for('pages.page_pca') }}">{{ icon('play') }}Start exploring</a>
+        <a class="btn" href="{{ url_for('pages.page_image_compression') }}">{{ icon('sliders') }}Image compression studio</a>
+        <a class="btn btn-ghost" href="{{ url_for('pages.page_reconstruction') }}">{{ icon('image') }}Fashion-MNIST lab</a>
+      </div>
+    </div>
+    <div class="hero-viz">
+      <div class="chart-toolbar">
+        <div class="seg" role="radiogroup" aria-label="Which embedding to show">
+          <label><input type="radio" name="hero-algo" value="pca" checked>PCA</label>
+          <label><input type="radio" name="hero-algo" value="tsne">t-SNE</label>
+        </div>
+        <span class="grow"></span>
+        <span class="badge pre">Precomputed demo</span>
+      </div>
+      <div class="chart" id="hero-chart" role="img" aria-label="Scatter plot of 2,000 Fashion-MNIST images reduced to two dimensions, coloured by clothing class"></div>
+      <div class="chart-caption" id="hero-caption">Loading the precomputed demo…</div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="data-title">
+    <div class="panel-head"><h2 id="data-title">What is in the data, and what this app actually uses</h2></div>
+    <div class="panel-body grid-3">
+      <div>
+        <h3>Official Fashion-MNIST</h3>
+        <p class="small muted">The complete public dataset from Zalando Research. This app does not download it at runtime.</p>
+        <div class="statrow statlist" id="stats-official">
+          <div class="stat"><b>70,000</b><span>images in total</span></div>
+          <div class="stat"><b>60,000 / 10,000</b><span>train / test</span></div>
+          <div class="stat"><b>28 x 28</b><span>pixels per image</span></div>
+          <div class="stat"><b>784</b><span>features, 10 classes</span></div>
+        </div>
+      </div>
+      <div>
+        <h3>Bundled with this app</h3>
+        <p class="small muted">A stratified, seeded sample, so the app starts fast on a small free server.</p>
+        <div class="statrow statlist" id="stats-bundled">
+          <div class="stat sample"><b data-fill="bundled-total">...</b><span>images bundled</span></div>
+          <div class="stat sample"><b data-fill="bundled-split">...</b><span>from train / from test</span></div>
+        </div>
+      </div>
+      <div>
+        <h3>Shown in the demos</h3>
+        <p class="small muted">The precomputed PCA, t-SNE and comparison demos use this many of the bundled images.</p>
+        <div class="statrow statlist" id="stats-demo">
+          <div class="stat sample"><b data-fill="demo-n">...</b><span>images per demo</span></div>
+          <div class="stat sample"><b data-fill="demo-seed">42</b><span>random seed</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="panel" aria-labelledby="funnel-title">
+    <div class="panel-head"><h2 id="funnel-title">From 784 numbers to a picture</h2><span class="sub">measured values from the precomputed demos</span></div>
+    <div class="panel-body">
+      <div class="funnel" role="group" aria-label="Dimensionality reduction funnel">
+        <div class="stage"><b data-fill="f-orig">784</b><span>pixel features per image</span></div>
+        <span class="arrow" aria-hidden="true">{{ icon('arrow-r') }}</span>
+        <div class="stage"><b data-fill="f-pca">120</b><span data-fill="f-pca-note">PCA components</span></div>
+        <span class="arrow" aria-hidden="true">{{ icon('arrow-r') }}</span>
+        <div class="stage"><b>2</b><span data-fill="f-map-note">dimensions in the plot</span></div>
+      </div>
+      <p class="small muted" id="funnel-note" style="margin-top:var(--s4)"></p>
+    </div>
+  </section>
+
+  <section aria-labelledby="labs-title">
+    <h2 id="labs-title" style="margin-bottom:var(--s3)">Laboratories</h2>
+    <div class="lab-links">
+      <a class="lab-link" href="{{ url_for('pages.page_datasets') }}">{{ icon('database') }}<b>Dataset Explorer</b><span>Shape, class balance, distributions and sample images before you reduce anything.</span></a>
+      <a class="lab-link" href="{{ url_for('pages.page_pca') }}">{{ icon('layers') }}<b>PCA Laboratory</b><span>Explained variance, scree plot, variance targets and eigen-images.</span></a>
+      <a class="lab-link" href="{{ url_for('pages.page_tsne') }}">{{ icon('scatter') }}<b>t-SNE Laboratory</b><span>Perplexity, KL divergence and trustworthiness. Click a point to see the item.</span></a>
+      <a class="lab-link" href="{{ url_for('pages.page_umap') }}">{{ icon('network') }}<b>UMAP Laboratory</b><span>Optional. Needs the umap-learn package, and says how to enable it.</span></a>
+      <a class="lab-link" href="{{ url_for('pages.page_comparison') }}">{{ icon('columns') }}<b>Algorithm Comparison</b><span>Same samples, same seed, same dimensions. N/A where a metric does not apply.</span></a>
+      <a class="lab-link featured" href="{{ url_for('pages.page_image_compression') }}">{{ icon('sliders') }}<b>Image Compression Studio <span class="badge live" style="margin-left:6px;font-size:.68rem">Live</span></b><span>Upload any photo for exact truncated SVD compression, or test the 28&times;28 Fashion-MNIST PCA model. Includes before/after slider, error heatmap and honest metrics.</span></a>
+      <a class="lab-link" href="{{ url_for('pages.page_reconstruction') }}">{{ icon('image') }}<b>Image Reconstruction</b><span>Rebuild Fashion-MNIST images from k components and read exact unclipped error.</span></a>
+      <a class="lab-link" href="{{ url_for('pages.page_custom') }}">{{ icon('upload') }}<b>Custom Dataset</b><span>Upload a CSV. It is processed in memory and never stored.</span></a>
+      <a class="lab-link" href="{{ url_for('pages.page_learn') }}">{{ icon('book') }}<b>Learn</b><span>The maths, interactive illustrations and this project's real code.</span></a>
+    </div>
+  </section>
+
+  <section aria-labelledby="flow-title">
+    <h2 id="flow-title" style="margin-bottom:var(--s3)">A typical session</h2>
+    <ol class="workflow">
+      <li><b>Pick data</b>A built-in dataset, or a CSV of your own.</li>
+      <li><b>Check it</b>Shape, missing values, class balance and scaling.</li>
+      <li><b>Reduce it</b>Choose PCA, t-SNE or UMAP and set the parameters.</li>
+      <li><b>Judge it</b>Read the metrics that apply and the ones that do not.</li>
+      <li><b>Export it</b>CSV, JSON, PNG or a printable report with the settings.</li>
+    </ol>
+  </section>
+
+  <section class="panel" aria-labelledby="algos-title">
+    <div class="panel-head"><h2 id="algos-title">Methods and what each one can tell you</h2></div>
+    <div class="tablewrap">
+      <table class="table prose-table">
+        <thead><tr><th scope="col">Method</th><th scope="col">Type</th><th scope="col">Gives you</th><th scope="col">Does not give you</th></tr></thead>
+        <tbody>
+          <tr><td>PCA</td><td>Linear</td><td>Explained variance, reconstruction error, a reusable projection</td><td>Non-linear structure in two or three components</td></tr>
+          <tr><td>t-SNE</td><td>Non-linear</td><td>Local neighbourhoods and clusters (KL divergence, trustworthiness)</td><td>Meaningful cluster sizes or distances between clusters, projection of new points</td></tr>
+          <tr><td>UMAP (optional)</td><td>Non-linear</td><td>Local and some global structure, faster on larger data</td><td>Reconstruction error or explained variance</td></tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <div class="notice info" role="note">{{ icon('info') }}<div><p>The precomputed demos are real scikit-learn output produced by this repository's <code>scripts/precompute_demos.py</code>, and the interface labels them as precomputed everywhere they appear. <a href="{{ url_for('pages.page_about') }}">About, credits and limitations</a> lists what this project is and is not.</p></div></div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/home.js', v=app_version) }}"></script>{% endblock %}

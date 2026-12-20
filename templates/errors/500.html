@@ -1,0 +1,21 @@
+<!doctype html>
+{# Standalone on purpose: the error page must render even if the base layout itself is what failed. #}
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Something went wrong - DimenLab</title>
+  <script src="/static/js/theme-init.js"></script>
+  <link rel="stylesheet" href="/static/css/main.css">
+  <link rel="stylesheet" href="/static/css/dashboard.css">
+</head>
+<body>
+  <main class="page" style="max-width:640px;margin-top:10vh">
+    <div class="panel"><div class="empty">
+      <h1>Something went wrong</h1>
+      <p>The server hit an unexpected error. It has been logged without your data. Try again; if it keeps happening, use a smaller sample size.</p>
+      <p><a class="btn btn-primary" href="/">Back to the dashboard</a></p>
+    </div></div>
+  </main>
+</body>
+</html>

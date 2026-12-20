@@ -1,0 +1,81 @@
+{% from "_macros.html" import icon %}
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{{ page_title }} - DimenLab</title>
+  <meta name="description" content="DimenLab: explore high-dimensional data with PCA, t-SNE and UMAP. Real scikit-learn computations, clearly labelled precomputed demos.">
+  <meta name="color-scheme" content="dark light">
+  <script src="{{ url_for('static', filename='js/theme-init.js', v=app_version) }}"></script>
+  <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='assets/favicon.svg') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css', v=app_version) }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css', v=app_version) }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/responsive.css', v=app_version) }}">
+  {% if needs_plotly %}<script defer src="{{ url_for('static', filename='vendor/plotly/plotly.min.js') }}"></script>{% endif %}
+</head>
+<body data-page="{{ active }}" data-config='{{ app_config|tojson }}'>
+  <a class="skip-link" href="#main">Skip to content</a>
+  {% include "_icons.html" %}
+  <div class="app">
+    <aside class="sidebar" id="sidebar" aria-label="Primary">
+      <a class="brand" href="{{ url_for('pages.page_home') }}">
+        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+          <rect x=".5" y=".5" width="31" height="31" rx="7" fill="var(--panel-2)" stroke="var(--border-strong)"/>
+          <g stroke="var(--text-3)" stroke-width="1" fill="none"><path d="M8 9 23 16M8 14l15 2M8 19l15-3M8 24l15-8"/></g>
+          <g fill="var(--text-2)"><circle cx="8" cy="9" r="1.8"/><circle cx="8" cy="14" r="1.8"/><circle cx="8" cy="19" r="1.8"/><circle cx="8" cy="24" r="1.8"/></g>
+          <circle cx="23" cy="16" r="3.4" fill="var(--accent)"/>
+        </svg>
+        <span class="brand-name">DimenLab<span class="brand-sub">Dimensionality reduction studio</span></span>
+      </a>
+      <nav aria-label="Main navigation">
+        <ul class="nav">
+          {% for item in nav %}
+          <li><a href="{{ item.href }}" {% if item.id == active %}aria-current="page"{% endif %}>{{ icon(item.icon) }}<span>{{ item.label }}</span>{% if item.badge %}<span class="tag">{{ item.badge }}</span>{% endif %}</a></li>
+          {% endfor %}
+        </ul>
+      </nav>
+      <div class="sidebar-foot">
+        <div class="row">
+          <span>Theme</span>
+          <button type="button" class="btn btn-sm" id="theme-toggle" aria-label="Switch to light theme" aria-pressed="false">
+            <span class="when-dark">{{ icon('sun') }} Light</span><span class="when-light" hidden>{{ icon('moon') }} Dark</span>
+          </button>
+        </div>
+        <div>v{{ app_version }} &middot; <span title="Compute limits profile">{{ app_config.profile }} profile</span></div>
+      </div>
+    </aside>
+
+    <div class="main">
+      <header class="topbar">
+        <button type="button" class="btn btn-icon btn-ghost" id="nav-toggle" aria-controls="sidebar" aria-expanded="false" aria-label="Open navigation">{{ icon('menu') }}</button>
+        <a class="brand" href="{{ url_for('pages.page_home') }}"><span class="brand-name">DimenLab</span></a>
+      </header>
+      <main id="main" class="page" tabindex="-1">
+        {% block header %}
+        <div class="page-head">
+          <div>
+            <h1>{{ page_title }}</h1>
+            {% if page_lead %}<p>{{ page_lead }}</p>{% endif %}
+          </div>
+          {% block head_actions %}{% endblock %}
+        </div>
+        {% endblock %}
+        {% block content %}{% endblock %}
+      </main>
+      <footer class="footer">
+        <span>Fashion-MNIST &copy; 2017 Zalando SE, MIT licence.</span>
+        <a href="{{ url_for('pages.page_about') }}">About, credits and limitations</a>
+        <span>No analytics, no cookies. Uploaded files are never stored.</span>
+      </footer>
+    </div>
+  </div>
+  <div class="scrim" id="scrim" hidden></div>
+  <div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+  {# App shell (theme toggle, mobile navigation, toasts) lives in app.js and must run on EVERY page, including pages with no
+     script of their own (About, errors). The URL is deliberately identical to the one page scripts import ("./app.js", no
+     query string) so the browser evaluates the module once and listeners are never bound twice. #}
+  <script type="module" src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>

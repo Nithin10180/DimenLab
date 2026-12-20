@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, select_field %}
+{% block content %}
+<div class="stack">
+  <form class="panel" id="ds-controls" autocomplete="off" aria-label="Dataset view controls">
+    <div class="panel-head"><h2>What to inspect</h2><span class="sub" id="ds-sub"></span></div>
+    <div class="panel-body">
+      <div class="grid-3" style="align-items:start">
+        {{ select_field('dataset', 'Dataset', dataset_options, 'fashion_mnist') }}
+        <div class="field">
+          <label for="f-sample">Rows in this view <output class="range-out" id="out-sample" for="f-sample">500</output></label>
+          <input id="f-sample" type="range" name="sample" min="10" max="2000" step="10" value="500">
+          <div class="hint" id="hint-sample">A seeded, class-balanced sample. Smaller datasets use all their rows.</div>
+        </div>
+        <div class="field">
+          <label for="f-seed">Random seed</label>
+          <input id="f-seed" type="number" name="seed" min="0" max="2147483647" value="42" inputmode="numeric">
+          <div class="hint">Same seed, same rows. Change it to see a different sample.</div>
+        </div>
+      </div>
+      <fieldset class="field" style="margin:0">
+        <legend class="label">Classes to include <span class="faint" id="class-hint">all selected</span></legend>
+        <div class="chips" id="class-chips" role="group" aria-label="Classes to include"></div>
+      </fieldset>
+    </div>
+  </form>
+
+  <div id="ds-error"></div>
+
+  <section class="panel" aria-label="Dataset details" id="ds-main">
+    <div class="tabs" role="tablist" aria-label="Dataset sections" id="ds-tabs">
+      <button class="tab" role="tab" id="tab-overview" aria-controls="pane-overview" aria-selected="true" type="button">Overview</button>
+      <button class="tab" role="tab" id="tab-preview" aria-controls="pane-preview" aria-selected="false" type="button" tabindex="-1">Data preview</button>
+      <button class="tab" role="tab" id="tab-images" aria-controls="pane-images" aria-selected="false" type="button" tabindex="-1">Images</button>
+      <button class="tab" role="tab" id="tab-stats" aria-controls="pane-stats" aria-selected="false" type="button" tabindex="-1">Statistics</button>
+      <button class="tab" role="tab" id="tab-dist" aria-controls="pane-dist" aria-selected="false" type="button" tabindex="-1">Distributions</button>
+      <button class="tab" role="tab" id="tab-corr" aria-controls="pane-corr" aria-selected="false" type="button" tabindex="-1">Correlation</button>
+    </div>
+
+    <div class="tabpanel panel-body" id="pane-overview" role="tabpanel" aria-labelledby="tab-overview">
+      <div id="ds-kpis"></div>
+      <div class="grid-2" style="margin-top:var(--s4)">
+        <div>
+          <h3>Class balance</h3>
+          <div class="chart short" id="chart-classes" role="img" aria-label="Number of rows per class in the current view"></div>
+          <div class="chart-caption" id="chart-classes-caption"></div>
+        </div>
+        <div>
+          <h3>About this dataset</h3>
+          <p id="ds-desc" class="muted"></p>
+          <div id="ds-source"></div>
+          <div id="ds-note"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="tabpanel panel-body" id="pane-preview" role="tabpanel" aria-labelledby="tab-preview" hidden>
+      <p class="small muted" id="preview-note"></p>
+      <div id="preview-table"></div>
+    </div>
+
+    <div class="tabpanel panel-body" id="pane-images" role="tabpanel" aria-labelledby="tab-images" hidden>
+      <h3>Random samples</h3>
+      <div class="imggrid big" id="sample-images"></div>
+      <h3 style="margin-top:var(--s5)">Average image of each class</h3>
+      <p class="small muted">The mean of every image in the view, per class. Blurry means the class varies a lot; crisp means its members look alike.</p>
+      <div class="imggrid big" id="mean-images"></div>
+    </div>
+
+    <div class="tabpanel panel-body" id="pane-stats" role="tabpanel" aria-labelledby="tab-stats" hidden>
+      <div id="stats-body"></div>
+    </div>
+
+    <div class="tabpanel panel-body" id="pane-dist" role="tabpanel" aria-labelledby="tab-dist" hidden>
+      <p class="small muted" id="dist-note"></p>
+      <div class="grid-2" id="dist-grid"></div>
+    </div>
+
+    <div class="tabpanel panel-body" id="pane-corr" role="tabpanel" aria-labelledby="tab-corr" hidden>
+      <div id="corr-body"></div>
+    </div>
+  </section>
+
+  <div class="notice info" role="note">{{ icon('info') }}<div><p>Next step: <a href="{{ url_for('pages.page_pca') }}">PCA laboratory</a>, <a href="{{ url_for('pages.page_tsne') }}">t-SNE laboratory</a> or <a href="{{ url_for('pages.page_comparison') }}">comparison</a>. Scaling matters for tabular data (Wine, Breast Cancer): those labs default to standardisation for it.</p></div></div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/datasets.js', v=app_version) }}"></script>{% endblock %}

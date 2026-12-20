@@ -1,0 +1,58 @@
+{
+  "dataset": "Fashion-MNIST",
+  "source": "https://github.com/zalandoresearch/fashion-mnist",
+  "license": "MIT (Copyright (c) 2017 Zalando SE)",
+  "citation": "Xiao, Rasul, Vollgraf. Fashion-MNIST: a Novel Image Dataset for Benchmarking Machine Learning Algorithms. arXiv:1708.07747 (2017)",
+  "class_names": [
+    "T-shirt/top",
+    "Trouser",
+    "Pullover",
+    "Dress",
+    "Coat",
+    "Sandal",
+    "Shirt",
+    "Sneaker",
+    "Bag",
+    "Ankle boot"
+  ],
+  "full_dataset": {
+    "total": 70000,
+    "train": 60000,
+    "test": 10000,
+    "image_shape": [
+      28,
+      28
+    ],
+    "features": 784,
+    "classes": 10
+  },
+  "source_files_sha256": {
+    "train-images-idx3-ubyte.gz": "3aede38d61863908ad78613f6a32ed271626dd12800ba2636569512369268a84",
+    "train-labels-idx1-ubyte.gz": "a04f17134ac03560a47e3764e11b92fc97de4d1bfaf8ba1a3aa29af54cc90845",
+    "t10k-images-idx3-ubyte.gz": "346e55b948d973a97e58d2351dde16a484bd415d4595297633bb08f03db6a073",
+    "t10k-labels-idx1-ubyte.gz": "67da17c76eaffca5446c3361aaab5c3cd6d1c2608764d35dfb1850b086bf8dd5"
+  },
+  "source_files_md5_verified": {
+    "train-images-idx3-ubyte.gz": "8d4fb7e6c68d591d4c3dfef9ec88bf0d",
+    "train-labels-idx1-ubyte.gz": "25c81989df183df01b3e8a0aad5dffbe",
+    "t10k-images-idx3-ubyte.gz": "bef4ecab320f06d8554ea6380940ec79",
+    "t10k-labels-idx1-ubyte.gz": "bb300cfdad3c16e7a12a480ee83cd310"
+  },
+  "sample": {
+    "seed": 42,
+    "fit_split": {
+      "drawn_from": "official training set",
+      "per_class": 500,
+      "total": 5000
+    },
+    "heldout_split": {
+      "drawn_from": "official test set",
+      "per_class": 200,
+      "total": 2000
+    },
+    "total": 7000,
+    "file": "data/samples/fashion_mnist_sample.npz",
+    "sampling": "numpy.random.default_rng(seed).choice per class without replacement, then shuffled"
+  },
+  "prepared_utc": "2026-12-09T10:37:35+00:00"
+}

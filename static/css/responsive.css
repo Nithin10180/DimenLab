@@ -1,0 +1,48 @@
+/* Breakpoints: 1180 (collapse lab controls above results), 900 (off-canvas nav), 640 (phone). */
+
+@media (max-width: 1180px) {
+  .compare-grid, .method-cols { grid-template-columns: minmax(0, 1fr); }
+  .lab, .studio-lab { grid-template-columns: minmax(0, 1fr); }
+  .studio-compare-grid.has-four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .controls { position: static; max-height: none; }
+  .controls .actions { position: static; }
+  .hero { grid-template-columns: minmax(0, 1fr); }
+  .learn-layout { grid-template-columns: minmax(0, 1fr); }
+  .toc { position: static; max-height: none; border: 1px solid var(--border); border-radius: var(--r); padding: var(--s3); background: var(--panel); }
+  .workflow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .workflow li { border-bottom: 1px solid var(--border); }
+}
+
+@media (max-width: 900px) {
+  .app { grid-template-columns: minmax(0, 1fr); }
+  .topbar { display: flex; }
+  .sidebar { position: fixed; inset: 0 auto 0 0; width: min(288px, 86vw); transform: translateX(-100%); transition: transform 0.2s var(--ease); box-shadow: none; }
+  .sidebar.open { transform: translateX(0); box-shadow: 8px 0 32px rgba(0, 0, 0, 0.45); }
+  .page { padding: var(--s4) var(--s4) var(--s6); }
+  .footer { padding: var(--s4); }
+  .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .with-inspector { grid-template-columns: minmax(0, 1fr); }
+  .inspector { border-left: 0; border-top: 1px solid var(--border); }
+  .inspector figure { max-width: 200px; }
+}
+
+@media (max-width: 640px) {
+  h1 { font-size: 1.45rem; }
+  .grid-2, .grid-3 { grid-template-columns: minmax(0, 1fr); }
+  .hero { padding: var(--s4); }
+  .hero-viz .chart { height: 320px; }
+  .chart { height: 320px; }
+  .chart.tall { height: 400px; }
+  .funnel { grid-template-columns: minmax(0, 1fr); }
+  .funnel .arrow { transform: rotate(90deg); justify-self: center; }
+  .workflow { grid-template-columns: minmax(0, 1fr); }
+  .recon-views { grid-template-columns: minmax(0, 1fr); }
+  .studio-compare-grid, .studio-compare-grid.has-four { grid-template-columns: minmax(0, 1fr); }
+  .sample-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .recon-views figure { display: grid; grid-template-columns: 120px 1fr; gap: var(--s3); align-items: center; }
+  .recon-views figcaption { flex-direction: column; align-items: flex-start; margin: 0; }
+  .kpi { flex-basis: 45%; }
+  .toasts { left: var(--s3); right: var(--s3); bottom: var(--s3); max-width: none; }
+  .statrow { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .stat { border-bottom: 1px solid var(--border); }
+}

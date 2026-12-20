@@ -1,0 +1,11 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block header %}{% endblock %}
+{% block content %}
+<div class="panel"><div class="empty">
+  {{ icon('scatter') }}
+  <h1>Page not found</h1>
+  <p>{{ message }} Check the address, or pick a laboratory from the navigation.</p>
+  <p><a class="btn btn-primary" href="{{ url_for('pages.page_home') }}">Back to the dashboard</a></p>
+</div></div>
+{% endblock %}

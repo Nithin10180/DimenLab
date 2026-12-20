@@ -1,0 +1,72 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon, select_field, number_field, range_field, seg_field, dataset_select, scaling_select %}
+{% block content %}
+<div class="lab">
+  <form class="panel controls" id="lab-form" novalidate autocomplete="off" aria-label="Comparison parameters">
+    <div class="panel-head"><h2>Parameters</h2></div>
+    <div class="panel-body">
+      {{ dataset_select(dataset_options, 'fashion_mnist') }}
+      {{ range_field('sample_size', 'Sample size', 300, 50, 500, 50, 'Every method receives exactly these rows.', limit='max_compare_samples') }}
+      <fieldset class="field">
+        <legend class="label">Methods</legend>
+        <label class="check"><input type="checkbox" name="method_pca" data-method="pca" checked><span>PCA</span></label>
+        <label class="check"><input type="checkbox" name="method_tsne" data-method="tsne" checked><span>t-SNE</span></label>
+        <label class="check"><input type="checkbox" name="method_umap" data-method="umap" {% if not app_config.umap_available %}disabled{% endif %}><span>UMAP {% if not app_config.umap_available %}<span class="hint" style="display:block">Not installed. See the UMAP page to enable it.</span>{% endif %}</span></label>
+      </fieldset>
+      {{ seg_field('n_components', 'Output dimensions (all methods)', [(2,'2D'),(3,'3D')], 2) }}
+      {{ number_field('seed', 'Random seed', 42, 0, 2147483647) }}
+      {{ scaling_select() }}
+      {{ number_field('perplexity', 't-SNE perplexity', 30, 2, 200, 1, '', 'float') }}
+      {{ range_field('tsne_iter', 't-SNE iterations', 500, 300, 750, 50, '', limit='max_tsne_iter') }}
+      {{ number_field('n_neighbors', 'UMAP n_neighbors', 15, 2, 200, 1, 'Used only when UMAP is selected.') }}
+      {{ number_field('min_dist', 'UMAP min_dist', 0.1, 0, 1, 0.05, '', 'float') }}
+    </div>
+    <div class="actions">
+      <button type="submit" class="btn btn-primary" id="run-btn">{{ icon('play') }}Compare</button>
+      <button type="button" class="btn" id="reset-btn" title="Reset all parameters to their defaults">{{ icon('reset') }}Reset</button>
+    </div>
+  </form>
+
+  <div class="results" id="results" aria-live="polite">
+    <div id="error-slot"></div>
+    <div id="resultbar"></div>
+    <div id="kpis"></div>
+
+    <section class="panel" aria-label="Side-by-side embeddings">
+      <div class="panel-head"><h2>Same samples, three views</h2><span class="sub" id="cmp-sub"></span></div>
+      <div class="legend-row" id="class-legend" role="group" aria-label="Show or hide classes in every plot"></div>
+      <div class="with-inspector stacked">
+        <div class="compare-grid" id="compare-grid" style="padding:0 var(--s4) var(--s4)"></div>
+        <aside class="inspector" id="cmp-inspector" aria-label="Selected point details"></aside>
+      </div>
+      <div class="chart-caption" id="cmp-caption"></div>
+    </section>
+
+    <section class="panel" aria-label="Metrics by method">
+      <div class="panel-head"><h2>Metrics by method</h2><span class="sub">N/A = not defined for that method</span></div>
+      <div id="metrics-table"></div>
+      <div class="panel-body" id="metric-defs"></div>
+    </section>
+
+    <div class="grid-2">
+      <section class="panel" aria-label="Runtime comparison">
+        <div class="panel-head"><h2>Runtime</h2><span class="sub">seconds, fit step only</span></div>
+        <div class="chart short" id="chart-runtime" role="img" aria-label="Bar chart of runtime per method"></div>
+        <div class="chart-caption" id="runtime-caption"></div>
+      </section>
+      <section class="panel" aria-label="Algorithm parameters">
+        <div class="panel-head"><h2>Algorithm parameters</h2></div>
+        <div id="params-table"></div>
+      </section>
+    </div>
+
+    <section class="panel" aria-label="Strengths and limitations">
+      <div class="panel-head"><h2>Strengths and limitations</h2><span class="sub">no method is declared best; it depends on what you need</span></div>
+      <div class="panel-body method-cols" id="strengths"></div>
+    </section>
+    <div class="panel"><div class="panel-head"><h2>Notes</h2></div><div class="panel-body"><ul class="list-tight muted" id="notes"></ul></div></div>
+    <div id="exports"></div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/comparison.js', v=app_version) }}"></script>{% endblock %}

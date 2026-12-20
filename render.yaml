@@ -1,0 +1,24 @@
+# Render Blueprint for DimenLab (single Flask web service; no database, no disk).
+# Field names checked against Render's Blueprint YAML reference (type, runtime, plan, buildCommand, startCommand,
+# healthCheckPath, autoDeployTrigger, envVars). The Python version comes from .python-version (3.12) because a new
+# Render service otherwise defaults to the newest Python, which this project has not been tested with.
+services:
+  - type: web
+    name: dimenlab
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt
+    startCommand: gunicorn --config gunicorn.conf.py wsgi:app
+    healthCheckPath: /api/health
+    autoDeployTrigger: commit
+    envVars:
+      - key: DIMENLAB_ENV
+        value: production
+      - key: DIMENLAB_PROFILE
+        value: render
+      - key: DIMENLAB_TRUST_PROXY       # Render terminates TLS: read the client IP from X-Forwarded-For (rate limiting)
+        value: "true"
+      - key: DIMENLAB_CPU_THREADS
+        value: "1"
+      - key: DIMENLAB_MAX_IMAGE_DIMENSION
+        value: "512"

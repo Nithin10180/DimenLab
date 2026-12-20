@@ -1,0 +1,71 @@
+{
+  "generated_utc": "2026-12-20T00:00:00+00:00",
+  "note": "Original sample images shipped with DimenLab Image Compression Studio. No third-party copyrighted photographs are included.",
+  "samples": [
+    {
+      "id": "sneaker",
+      "filename": "sneaker.jpg",
+      "label": "Studio sneaker",
+      "category": "Clothing",
+      "description": "Dark navy sneaker on charcoal background. Great for comparing Fashion-MNIST PCA (28x28 grayscale) and general SVD.",
+      "suggested_method": "both",
+      "width": 512,
+      "height": 512,
+      "mode": "RGB",
+      "file_bytes": 28020,
+      "source": "Original AI-generated sample photograph created for DimenLab (2026-12-20) via Nano Banana image generator; metadata stripped."
+    },
+    {
+      "id": "cat",
+      "filename": "cat.jpg",
+      "label": "Tabby cat",
+      "category": "Animal",
+      "description": "Fine fur texture against softly blurred foliage \u2014 demonstrates singular value decay on natural detail.",
+      "suggested_method": "svd",
+      "width": 512,
+      "height": 384,
+      "mode": "RGB",
+      "file_bytes": 68452,
+      "source": "Original AI-generated sample photograph created for DimenLab (2026-12-20) via Nano Banana image generator; metadata stripped."
+    },
+    {
+      "id": "architecture",
+      "filename": "architecture.jpg",
+      "label": "Museum facade",
+      "category": "Building",
+      "description": "Geometric concrete and glass facade with repeating grid patterns that compress strongly at low SVD rank.",
+      "suggested_method": "svd",
+      "width": 512,
+      "height": 384,
+      "mode": "RGB",
+      "file_bytes": 44741,
+      "source": "Original AI-generated sample photograph created for DimenLab (2026-12-20) via Nano Banana image generator; metadata stripped."
+    },
+    {
+      "id": "alpine_lake",
+      "filename": "alpine_lake.jpg",
+      "label": "Alpine lake",
+      "category": "Nature",
+      "description": "Golden-hour mountain lake with reflection symmetry \u2014 vivid RGB per-channel SVD example.",
+      "suggested_method": "svd",
+      "width": 512,
+      "height": 384,
+      "mode": "RGB",
+      "file_bytes": 70498,
+      "source": "Original AI-generated sample photograph created for DimenLab (2026-12-20) via Nano Banana image generator; metadata stripped."
+    },
+    {
+      "id": "grayscale_target",
+      "filename": "grayscale_target.png",
+      "label": "Grayscale test chart",
+      "category": "Grayscale",
+      "description": "Single-channel 8-bit grayscale geometric calibration chart: smooth gradients, step wedge, concentric rings, and crisp bars.",
+      "suggested_method": "svd",
+      "width": 512,
+      "height": 512,
+      "mode": "L",
+      "file_bytes": 34115,
+      "source": "Procedurally generated for DimenLab with NumPy and Pillow (original mathematical test pattern; no external source)."
+    }
+  ]
+}

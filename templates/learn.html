@@ -1,0 +1,138 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% macro code(name, note='') -%}
+{% set s = snippets[name] %}
+<figure class="codeblock" style="margin:var(--s3) 0">
+  <figcaption class="file">{{ s.file }}{% if note %} &middot; {{ note }}{% endif %}</figcaption>
+  <pre><code>{{ s.code }}</code></pre>
+</figure>
+{%- endmacro %}
+{% block content %}
+<div class="learn-layout">
+  <nav class="toc" aria-label="On this page">
+    <ol id="toc-list">
+      <li><a href="#why">Why reduce dimensions</a></li>
+      <li><a href="#pca">PCA</a></li>
+      <li><a href="#reconstruction">Reconstruction error</a></li>
+      <li><a href="#tsne">t-SNE</a></li>
+      <li><a href="#umap">UMAP</a></li>
+      <li><a href="#metrics">Which metric answers what</a></li>
+      <li><a href="#engineering">How this app stays safe</a></li>
+      <li><a href="#references">References</a></li>
+    </ol>
+  </nav>
+
+  <article class="prose">
+    <div class="notice info" role="note">{{ icon('info') }}<div><p>The code blocks below are extracted from this repository's source when the page is served, so they cannot drift from what the app runs. The two interactive demos use <strong>simulated data</strong>, not Fashion-MNIST, and say so.</p></div></div>
+
+    <h2 id="why">Why reduce dimensions</h2>
+    <p>A Fashion-MNIST image is 784 numbers, one per pixel. You cannot plot 784 axes, and distance-based methods behave oddly in that many dimensions. Dimensionality reduction maps each row to fewer numbers while trying to keep something worth keeping: variance (PCA), local neighbourhoods (t-SNE, UMAP) or reconstructability (PCA again). What you keep decides what you can claim afterwards.</p>
+
+    <h3>Distances lose contrast as dimension grows</h3>
+    <p>For random points, the nearest and farthest neighbours become almost equally far away as dimension rises. This is one reason nearest-neighbour reasoning gets harder, and why many pipelines reduce dimension first. Run it yourself:</p>
+    <section class="demo-box" aria-label="Distance concentration simulation">
+      <div class="panel-head"><h2>Simulation: relative contrast of distances</h2><span class="badge na">Simulated random data</span></div>
+      <div class="panel-body">
+        <div class="grid-3" style="align-items:end">
+          <div class="field" style="margin:0"><label for="cd-n">Points <output class="range-out" id="cd-n-out" for="cd-n">150</output></label><input id="cd-n" type="range" min="50" max="300" step="10" value="150"></div>
+          <div class="field" style="margin:0"><label for="cd-seed">Seed</label><input id="cd-seed" type="number" min="0" max="999999" value="7" inputmode="numeric"></div>
+          <div class="field" style="margin:0"><button type="button" class="btn btn-primary" id="cd-run">{{ icon('play') }}Run simulation</button></div>
+        </div>
+        <div class="chart short" id="cd-chart" role="img" aria-label="Relative contrast of pairwise distances versus dimension, for uniform random points" style="margin-top:var(--s3)"></div>
+        <p class="small muted" id="cd-readout"></p>
+      </div>
+    </section>
+    <div class="formula">relative contrast = (d<sub>max</sub> &minus; d<sub>min</sub>) / d<sub>min</sub><br>over all pairwise distances between points drawn uniformly from [0, 1]<sup>d</sup></div>
+
+    <h2 id="pca">PCA</h2>
+    <p>Principal component analysis finds the orthogonal directions along which the data varies most, and describes each row by its coordinates along the first <em>k</em> of them. It is linear, deterministic for a given solver and seed, and reusable: a fitted PCA can project new rows.</p>
+    <div class="formula">X<sub>c</sub> = X &minus; &mu;   (centre each feature)<br>&Sigma; = X<sub>c</sub>&#7488; X<sub>c</sub> / (n &minus; 1)   (covariance)<br>&Sigma; v<sub>i</sub> = &lambda;<sub>i</sub> v<sub>i</sub>   (eigenvectors v<sub>i</sub>, eigenvalues &lambda;<sub>1</sub> &ge; &lambda;<sub>2</sub> &ge; ...)<br>explained variance ratio of component i = &lambda;<sub>i</sub> / &Sigma;<sub>j</sub> &lambda;<sub>j</sub></div>
+    <p>scikit-learn computes the same result with a singular value decomposition of the centred data, which is cheaper and numerically steadier than forming the covariance matrix.</p>
+
+    <h3>See the geometry</h3>
+    <p>Rotate the line. The share of variance along it peaks at the first principal component, and the squared distances from the points to the line (what is thrown away) are smallest there. The two always add up to the total.</p>
+    <section class="demo-box" aria-label="Projection angle demo">
+      <div class="panel-head"><h2>Demo: choose a projection direction</h2><span class="badge na">Simulated 2D data</span></div>
+      <div class="panel-body">
+        <div class="grid-2" style="align-items:end">
+          <div class="field" style="margin:0"><label for="pj-angle">Direction <output class="range-out" id="pj-angle-out" for="pj-angle">0&deg;</output></label><input id="pj-angle" type="range" min="0" max="179" step="1" value="0"></div>
+          <div class="btn-row"><button type="button" class="btn" id="pj-snap">Snap to first principal component</button><button type="button" class="btn" id="pj-new">New random cloud</button></div>
+        </div>
+        <div class="chart" id="pj-chart" style="height:420px;max-width:520px;margin:var(--s3) auto 0" role="img" aria-label="Two-dimensional point cloud with a draggable projection direction"></div>
+        <div id="pj-readout" class="small muted" aria-live="polite"></div>
+      </div>
+    </section>
+
+    <h3>Choosing the number of components</h3>
+    <p>The PCA laboratory plots the cumulative explained variance and reports how many components reach 90%, 95% and 99%. For the 2,000 Fashion-MNIST images in the demo, those counts are measured values shown on the <a href="{{ url_for('pages.page_pca') }}">PCA page</a>; they depend on the sample and are not constants of the dataset. The component count must not exceed min(samples, features) and a 2D plot needs at least two components, which the app checks before fitting:</p>
+    {{ code('check_components') }}
+
+    <h2 id="reconstruction">Reconstruction error</h2>
+    <p>Keeping k components gives each row a compressed code. Mapping the code back gives an approximation, and the difference to the original is the reconstruction error.</p>
+    <div class="formula">Z = (X &minus; &mu;) V<sub>k</sub>   (project: n &times; k)<br>X&#770; = Z V<sub>k</sub>&#7488; + &mu;   (reconstruct: n &times; p)<br>MSE = (1 / n p) &Sigma;<sub>i,j</sub> (x<sub>ij</sub> &minus; x&#770;<sub>ij</sub>)&sup2;</div>
+    <p>For the rows PCA was fitted on, the squared error summed over all rows equals (n &minus; 1) times the sum of the discarded eigenvalues, which is why error and explained variance are two views of the same thing in-sample. On rows PCA has not seen (held-out), the error is higher, and the gap tells you how well the components generalise. This app reports both and labels which is which.</p>
+    {{ code('pca_transform', 'array-only transform, equal to scikit-learn PCA.transform') }}
+    {{ code('pca_inverse', 'array-only inverse, equal to PCA.inverse_transform') }}
+    {{ code('reconstruction_mse', 'unclipped, accumulated in float64') }}
+    <p>Two details that are easy to get wrong. First, clipping reconstructed pixels to 0&ndash;1 before computing MSE would hide part of the error; this app clips only when drawing an image. Second, "feature reduction" is a count of numbers stored, not of information kept:</p>
+    {{ code('feature_reduction') }}
+    <p>Try it on the <a href="{{ url_for('pages.page_reconstruction') }}">Image Reconstruction laboratory</a>.</p>
+
+    <h2 id="tsne">t-SNE</h2>
+    <p>t-SNE turns distances between rows into probabilities of being neighbours, then arranges points in 2D or 3D so that the neighbour probabilities match. It is non-linear and stochastic, and it has no <code>transform</code> for new rows: the map is specific to the rows you gave it.</p>
+    <div class="formula">p<sub>j|i</sub> = exp(&minus;&#8214;x<sub>i</sub> &minus; x<sub>j</sub>&#8214;&sup2; / 2&sigma;<sub>i</sub>&sup2;) / &Sigma;<sub>k&ne;i</sub> exp(&minus;&#8214;x<sub>i</sub> &minus; x<sub>k</sub>&#8214;&sup2; / 2&sigma;<sub>i</sub>&sup2;)<br>p<sub>ij</sub> = (p<sub>j|i</sub> + p<sub>i|j</sub>) / 2n<br>q<sub>ij</sub> = (1 + &#8214;y<sub>i</sub> &minus; y<sub>j</sub>&#8214;&sup2;)<sup>&minus;1</sup> / &Sigma;<sub>k&ne;l</sub> (1 + &#8214;y<sub>k</sub> &minus; y<sub>l</sub>&#8214;&sup2;)<sup>&minus;1</sup><br>KL(P &#8214; Q) = &Sigma;<sub>i&ne;j</sub> p<sub>ij</sub> log(p<sub>ij</sub> / q<sub>ij</sub>)   (minimised by gradient descent)<br>perplexity = 2<sup>H(P<sub>i</sub>)</sup>   (sets each &sigma;<sub>i</sub>)</div>
+    <h3>Perplexity</h3>
+    <p>Perplexity is roughly the number of neighbours each point pays attention to. Small values emphasise tiny local groups; large values blend them. scikit-learn requires it to be smaller than the number of samples, and this app checks that first:</p>
+    {{ code('check_perplexity') }}
+    <h3>What the app runs</h3>
+    <p>For wide data the app first reduces to about 50 components with PCA, as the scikit-learn documentation suggests, then runs t-SNE. The iteration argument is <code>max_iter</code> in the pinned scikit-learn version (it was <code>n_iter</code> in older releases).</p>
+    {{ code('embed_tsne') }}
+    <h3>What you can and cannot read from a t-SNE map</h3>
+    <ul>
+      <li><strong>Can:</strong> which rows are near each other locally, and whether labelled groups separate.</li>
+      <li><strong>Cannot:</strong> trust the size of a cluster, the distance between clusters, or the absence of structure. Different perplexities and seeds produce different layouts of the same data (Wattenberg et al., 2016).</li>
+      <li><strong>Does not exist for t-SNE:</strong> explained variance, reconstruction error, or classification accuracy. The app shows these as N/A rather than inventing a number.</li>
+    </ul>
+
+    <h2 id="umap">UMAP</h2>
+    <p>UMAP builds a weighted neighbour graph and finds a low-dimensional layout with a similar graph. It is usually faster than t-SNE and often keeps more large-scale arrangement, but it shares the same caveats about distances and cluster sizes. It needs the optional <code>umap-learn</code> package; when it is not installed, the UMAP laboratory says so and everything else keeps working. Its main parameters are <code>n_neighbors</code> (local versus global emphasis) and <code>min_dist</code> (how tightly points may pack).</p>
+
+    <h2 id="metrics">Which metric answers what</h2>
+    <div class="tablewrap">
+      <table class="table prose-table">
+        <thead><tr><th scope="col">Metric</th><th scope="col">What it measures</th><th scope="col">Applies to</th><th scope="col">Watch out for</th></tr></thead>
+        <tbody>
+          <tr><td>Explained variance</td><td>Share of total variance kept by the components</td><td>PCA</td><td>Variance is not the same as importance; scaling changes it.</td></tr>
+          <tr><td>Reconstruction MSE</td><td>Mean squared difference between rows and their reconstruction</td><td>PCA (needs an inverse map)</td><td>Say whether it is in-sample or held-out, and in which units.</td></tr>
+          <tr><td>Trustworthiness</td><td>Whether neighbours in the embedding were also neighbours in the original space (0 to 1)</td><td>PCA, t-SNE, UMAP</td><td>Depends on k and on which high-dimensional space you compare to.</td></tr>
+          <tr><td>KL divergence</td><td>t-SNE's own objective at the end of optimisation</td><td>t-SNE only</td><td>Not comparable across perplexities or against other methods.</td></tr>
+          <tr><td>Silhouette</td><td>How well known labels form tight, separated groups in the embedding</td><td>Any 2D/3D embedding of labelled data</td><td>Uses ground-truth labels. It is not accuracy and not a statement about the data's true clusters.</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="formula">trustworthiness T(k) = 1 &minus; 2 / (n k (2n &minus; 3k &minus; 1)) &middot; &Sigma;<sub>i</sub> &Sigma;<sub>j &isin; U<sub>k</sub>(i)</sub> (r(i, j) &minus; k)<br>silhouette s(i) = (b(i) &minus; a(i)) / max(a(i), b(i))</div>
+    <p class="small muted">U<sub>k</sub>(i) are the points among i's k nearest neighbours in the embedding that are not among its k nearest in the original space, and r(i, j) is j's rank by distance from i in the original space. a(i) is the mean distance to i's own group and b(i) the mean distance to the nearest other group.</p>
+    {{ code('trustworthiness', 'k is clamped because scikit-learn needs k < n/2') }}
+
+    <h2 id="engineering">How this app stays safe</h2>
+    <p>The free server this app targets has about 512 MB of memory and shared CPU, so heavy work is limited and serialised. One analysis runs at a time; a second request gets a clear "busy" answer instead of a crash.</p>
+    {{ code('compute_slot') }}
+    <p>Exports that contain user-supplied text (labels, ids) are protected against spreadsheet formula injection: a cell that starts with <code>=</code>, <code>+</code>, <code>-</code> or <code>@</code> gets a leading apostrophe so Excel or Sheets shows it as text.</p>
+    {{ code('csv_safety') }}
+
+    <h2 id="references">References</h2>
+    <ol class="refs">
+      <li>Pearson, K. (1901). On lines and planes of closest fit to systems of points in space. <em>Philosophical Magazine</em>, 2(11), 559&ndash;572.</li>
+      <li>Hotelling, H. (1933). Analysis of a complex of statistical variables into principal components. <em>Journal of Educational Psychology</em>, 24(6), 417&ndash;441.</li>
+      <li>van der Maaten, L., &amp; Hinton, G. (2008). Visualizing data using t-SNE. <em>Journal of Machine Learning Research</em>, 9, 2579&ndash;2605.</li>
+      <li>McInnes, L., Healy, J., &amp; Melville, J. (2018). UMAP: Uniform Manifold Approximation and Projection for dimension reduction. <em>arXiv</em>:1802.03426.</li>
+      <li>Venna, J., &amp; Kaski, S. (2001). Neighborhood preservation in nonlinear projection methods: an experimental study. <em>ICANN 2001</em>, LNCS 2130, 485&ndash;491.</li>
+      <li>Wattenberg, M., Vi&eacute;gas, F., &amp; Johnson, I. (2016). How to use t-SNE effectively. <em>Distill</em>. <a href="https://distill.pub/2016/misread-tsne/" target="_blank" rel="noopener noreferrer">distill.pub/2016/misread-tsne</a></li>
+      <li>Kobak, D., &amp; Berens, P. (2019). The art of using t-SNE for single-cell transcriptomics. <em>Nature Communications</em>, 10, 5416.</li>
+      <li>Xiao, H., Rasul, K., &amp; Vollgraf, R. (2017). Fashion-MNIST: a novel image dataset for benchmarking machine learning algorithms. <em>arXiv</em>:1708.07747.</li>
+      <li>scikit-learn documentation: <a href="https://scikit-learn.org/stable/modules/generated/sklearn.decomposition.PCA.html" target="_blank" rel="noopener noreferrer">PCA</a>, <a href="https://scikit-learn.org/stable/modules/generated/sklearn.manifold.TSNE.html" target="_blank" rel="noopener noreferrer">TSNE</a>, <a href="https://scikit-learn.org/stable/modules/generated/sklearn.manifold.trustworthiness.html" target="_blank" rel="noopener noreferrer">trustworthiness</a>.</li>
+    </ol>
+  </article>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/learn.js', v=app_version) }}"></script>{% endblock %}

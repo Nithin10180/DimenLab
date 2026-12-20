@@ -1,0 +1,27 @@
+{% macro scatter_panel(id, title, filename_hint='') -%}
+<section class="panel" id="{{ id }}" aria-label="{{ title }}">
+  <div class="panel-head"><h2>{{ title }}<span class="sub" data-role="subtitle"></span></h2></div>
+  <div class="chart-toolbar">
+    <div class="seg" role="radiogroup" aria-label="Plot dimensions">
+      <label><input type="radio" name="{{ id }}-dims" value="2" checked>2D</label>
+      <label><input type="radio" name="{{ id }}-dims" value="3">3D</label>
+    </div>
+    <label class="check"><input type="checkbox" data-role="clusters" checked><span>Label clusters</span></label>
+    <span class="grow"></span>
+    <button type="button" class="btn btn-sm" data-role="png"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Download PNG</button>
+  </div>
+  <div class="with-inspector">
+    <div class="chart tall" data-role="chart" role="img" aria-label="{{ title }}: interactive scatter plot. Use the legend to filter classes; click a point to inspect it."></div>
+    <aside class="inspector" data-role="inspector" aria-label="Selected point details"></aside>
+  </div>
+  <div class="chart-caption" data-role="caption"></div>
+</section>
+{%- endmacro %}
+
+{% macro chart_panel(id, title, sub='', height='') -%}
+<section class="panel" aria-label="{{ title }}">
+  <div class="panel-head"><h2>{{ title }}{% if sub %}<span class="sub">{{ sub }}</span>{% endif %}</h2></div>
+  <div class="chart {{ height }}" id="{{ id }}" role="img" aria-label="{{ title }}"></div>
+  <div class="chart-caption" id="{{ id }}-caption"></div>
+</section>
+{%- endmacro %}

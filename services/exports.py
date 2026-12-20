@@ -1,0 +1,213 @@
+"""Server-side export builders (CSV / JSON / printable report).
+
+The API is stateless, so the browser sends back the result object it received
+from a ``/api/reduce/*`` or ``/api/compare`` call. Because that payload crosses a
+trust boundary it is structurally validated here before anything is written,
+every CSV cell goes through ``safe_csv_cell`` (formula-injection protection) and
+the HTML report is rendered with Jinja autoescaping.
+"""
+from __future__ import annotations
+
+import json
+import math
+from typing import Any
+
+from config import APP_VERSION
+from utils.errors import ValidationError
+from utils.serialization import build_csv, safe_filename, to_jsonable, utc_now
+
+ALGORITHMS = {"pca": "PC", "tsne": "tSNE", "umap": "UMAP"}
+MAX_EXPORT_ROWS = 50_000
+MAX_DEPTH = 6
+
+
+def _clean(obj: Any, depth: int = 0) -> Any:
+    """Keep only JSON primitives, bounded depth and bounded list sizes (defence in depth for echoed client data)."""
+    if depth > MAX_DEPTH:
+        return None
+    if obj is None or isinstance(obj, (bool, int, float)):
+        return obj
+    if isinstance(obj, str):
+        return obj[:500]
+    if isinstance(obj, dict):
+        return {str(k)[:100]: _clean(v, depth + 1) for k, v in list(obj.items())[:200]}
+    if isinstance(obj, list):
+        return [_clean(v, depth + 1) for v in obj[:MAX_EXPORT_ROWS]]
+    return None
+
+
+def _require_result(result: Any) -> dict:
+    if not isinstance(result, dict) or result.get("algorithm") not in {*ALGORITHMS, "comparison", "image_compression"}:
+        raise ValidationError("Export payload must be a result object returned by DimenLab.", code="invalid_export_payload", field="result")
+    return result
+
+
+def _numeric_list(values: Any, name: str) -> list[float]:
+    if not isinstance(values, list) or len(values) > MAX_EXPORT_ROWS or not all(
+        isinstance(v, (int, float)) and not isinstance(v, bool) and math.isfinite(float(v)) for v in values
+    ):
+        raise ValidationError(f"'{name}' must be a list of finite numbers.", code="invalid_export_payload", field=name)
+    return values
+
+
+def _points(result: dict) -> tuple[list[str], list[int] | None, dict[str, list[float]]]:
+    """Return ids, labels and named coordinate columns for single-method or comparison results."""
+    if result["algorithm"] == "image_compression":
+        raise ValidationError("Point coordinate export is not applicable to image compression results.", code="not_applicable", field="result")
+    if result["algorithm"] == "comparison":
+        shared = result.get("shared") or {}
+        ids, labels = shared.get("ids"), shared.get("labels")
+        cols: dict[str, list[float]] = {}
+        for method, body in (result.get("methods") or {}).items():
+            if method not in ALGORITHMS:
+                continue
+            coords = (body or {}).get("coords") or {}
+            for axis, key in enumerate("xyz", start=1):
+                if coords.get(key) is not None:
+                    cols[f"{ALGORITHMS[method]}{axis}"] = _numeric_list(coords[key], f"{method}.{key}")
+    else:
+        pts = result.get("points") or {}
+        ids, labels = pts.get("ids"), pts.get("labels")
+        prefix = ALGORITHMS[result["algorithm"]]
+        cols = {f"{prefix}{axis}": _numeric_list(pts[key], key) for axis, key in enumerate("xyz", start=1) if pts.get(key) is not None}
+    if not isinstance(ids, list) or not cols or len(ids) > MAX_EXPORT_ROWS:
+        raise ValidationError("Export payload has no point data.", code="invalid_export_payload", field="points")
+    ids = [str(i) for i in ids]
+    if any(len(v) != len(ids) for v in cols.values()) or (labels is not None and (not isinstance(labels, list) or len(labels) != len(ids))):
+        raise ValidationError("Point arrays have inconsistent lengths.", code="invalid_export_payload", field="points")
+    return ids, labels, cols
+
+
+def embedding_csv(result: Any) -> tuple[str, str]:
+    """Transformed dataset: original row id + label + embedding coordinates."""
+    result = _require_result(result)
+    ids, labels, cols = _points(result)
+    names = result.get("label_names")
+    header = ["row_id"] + (["label", "label_name"] if labels is not None else []) + list(cols)
+    rows = []
+    for i, rid in enumerate(ids):
+        row: list[Any] = [rid]
+        if labels is not None:
+            lab = labels[i]
+            row += [lab, names[lab] if isinstance(names, list) and isinstance(lab, int) and 0 <= lab < len(names) else str(lab)]
+        row += [c[i] for c in cols.values()]
+        rows.append(row)
+    ds = (result.get("dataset") or {}).get("id", "dataset")
+    return build_csv(header, rows), safe_filename(f"dimenlab_{result['algorithm']}_{ds}_embedding") + ".csv"
+
+
+def variance_csv(result: Any) -> tuple[str, str]:
+    result = _require_result(result)
+    var = result.get("variance")
+    if result["algorithm"] != "pca" or not isinstance(var, dict):
+        raise ValidationError("Explained-variance export is only available for PCA results.", code="not_applicable", field="result")
+    evr, cum, eig = (_numeric_list(var.get(k), k) for k in ("explained_variance_ratio", "cumulative", "eigenvalues"))
+    rows = [[i + 1, eig[i], evr[i], cum[i]] for i in range(min(len(evr), len(cum), len(eig)))]
+    ds = (result.get("dataset") or {}).get("id", "dataset")
+    return build_csv(["component", "eigenvalue", "explained_variance_ratio", "cumulative_explained_variance"], rows), safe_filename(f"dimenlab_pca_{ds}_variance") + ".csv"
+
+
+def summary(result: Any) -> dict[str, Any]:
+    """Experiment metadata shared by the JSON exports and the printable report."""
+    result = _require_result(result)
+    if result["algorithm"] == "image_compression":
+        return {
+            "app": "DimenLab", "version": APP_VERSION, "exported_utc": utc_now(),
+            "algorithm": "image_compression",
+            "method": _clean(result.get("method")),
+            "method_label": _clean(result.get("method_label")),
+            "equation": _clean(result.get("equation")),
+            "result_mode": "live",
+            "dataset": {"id": _clean(result.get("method") or "image"), "name": _clean(result.get("method_label") or "Image compression"),
+                        "samples_used": 1, "rows_available": 1},
+            "dimensions": _clean(result.get("dimensions")),
+            "rank": _clean(result.get("rank")),
+            "storage": _clean(result.get("storage")),
+            "preprocessing": None,
+            "parameters": _clean(result.get("params")) or {},
+            "random_seed": None,
+            "execution_time_seconds": _clean(result.get("timing")),
+            "provenance": _clean(result.get("model_info")),
+        }
+    ds = result.get("dataset") or {}
+    params = _clean(result.get("params")) or {}
+    shared = result.get("shared") or {}
+    return {
+        "app": "DimenLab", "version": APP_VERSION, "exported_utc": utc_now(),
+        "algorithm": result["algorithm"],
+        "result_mode": "precomputed" if result.get("mode") == "precomputed" else "live",
+        "dataset": {"id": _clean(ds.get("id")), "name": _clean(ds.get("name")), "samples_used": _clean(ds.get("rows_used") or shared.get("samples")),
+                    "rows_available": _clean(ds.get("rows_available"))},
+        "dimensions": _clean(result.get("dimensions")) or {"input_features": _clean(shared.get("input_features")), "output": _clean(shared.get("output_dimensions"))},
+        "preprocessing": _clean(result.get("preprocessing")),
+        "parameters": params,
+        "random_seed": params.get("seed", shared.get("seed")) if isinstance(params, dict) else shared.get("seed"),
+        "execution_time_seconds": _clean(result.get("timing")),
+        "provenance": _clean(result.get("provenance")),
+    }
+
+
+def config_json(result: Any) -> tuple[str, str]:
+    s = summary(result)
+    ds = s["dataset"].get("id") or "dataset"
+    return json.dumps(to_jsonable(s), indent=2), safe_filename(f"dimenlab_{s['algorithm']}_{ds}_config") + ".json"
+
+
+def _metrics_block(result: dict) -> dict[str, Any]:
+    if result["algorithm"] == "image_compression":
+        return {"metrics": _clean(result.get("metrics")),
+                "metrics_display_clipped": _clean(result.get("metrics_display_clipped")),
+                "storage": _clean(result.get("storage")),
+                "rank": _clean(result.get("rank"))}
+    if result["algorithm"] == "comparison":
+        return {m: _clean((b or {}).get("metrics")) for m, b in (result.get("methods") or {}).items() if m in ALGORITHMS}
+    return {"metrics": _clean(result.get("metrics")), "not_applicable": _clean(result.get("not_applicable")),
+            "reconstruction_curve": _clean(result.get("reconstruction_curve")) if result["algorithm"] == "pca" else None}
+
+
+def metrics_json(result: Any) -> tuple[str, str]:
+    result = _require_result(result)
+    s = summary(result)
+    payload = {"summary": {k: s[k] for k in ("algorithm", "result_mode", "dataset", "dimensions", "random_seed", "execution_time_seconds")}, "evaluation": _metrics_block(result)}
+    return json.dumps(to_jsonable(payload), indent=2), safe_filename(f"dimenlab_{s['algorithm']}_{s['dataset'].get('id') or 'dataset'}_metrics") + ".json"
+
+
+def metrics_csv(result: Any) -> tuple[str, str]:
+    result = _require_result(result)
+    s = summary(result)
+    rows: list[list[Any]] = []
+    block = _metrics_block(result)
+    if result["algorithm"] == "comparison":
+        for method, mm in block.items():
+            for k, v in (mm or {}).items():
+                rows.append([method, k, "N/A" if v is None else v])
+    else:
+        for k, v in (block.get("metrics") or {}).items():
+            if isinstance(v, dict):
+                for sk, sv in v.items():
+                    rows.append([result["algorithm"], f"{k}.{sk}", "N/A" if sv is None else sv])
+            else:
+                rows.append([result["algorithm"], k, "N/A" if v is None else v])
+        if result["algorithm"] == "image_compression":
+            for k, v in (block.get("metrics_display_clipped") or {}).items():
+                if k == "label":
+                    continue
+                rows.append(["image_compression_clipped", k, "N/A" if v is None else v])
+            for k, v in (block.get("storage") or {}).items():
+                if k in {"note", "formula"}:
+                    continue
+                rows.append(["image_compression_storage", k, "N/A" if v is None else v])
+    return build_csv(["method", "metric", "value"], rows), safe_filename(f"dimenlab_{s['algorithm']}_{s['dataset'].get('id') or 'dataset'}_metrics") + ".csv"
+
+
+def report_context(result: Any) -> dict[str, Any]:
+    result = _require_result(result)
+    s = summary(result)
+    return {"summary": s, "metrics": _metrics_block(result), "notes": _clean(result.get("notes")) or [],
+            "warnings": _clean(result.get("warnings")) or [], "metric_definitions": _clean(result.get("metric_definitions")),
+            "is_comparison": result["algorithm"] == "comparison",
+            "is_image_compression": result["algorithm"] == "image_compression"}
+
+
+BUILDERS = {"embedding_csv": (embedding_csv, "text/csv"), "variance_csv": (variance_csv, "text/csv"), "config_json": (config_json, "application/json"),
+            "metrics_json": (metrics_json, "application/json"), "metrics_csv": (metrics_csv, "text/csv")}
