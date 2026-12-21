@@ -21,6 +21,7 @@ from sklearn.decomposition import PCA
 
 from config import Config
 from services import metrics
+from services.interpretation import interpret_pca
 from services.datasets import Dataset, dataset_header, default_scaling, load_dataset, points_payload, select_rows
 from services.preprocessing import PreprocessConfig, PreprocessResult, preprocess
 from services.reconstruction import FittedPCA, curve_ks, eigen_images, mse_curve
@@ -157,7 +158,7 @@ def run_pca(ds: Dataset, params: PCAParams, cfg: Config) -> tuple[dict[str, Any]
         notes.append("The randomized SVD solver was used (scikit-learn's automatic choice for a few components of a large matrix). It is an approximation: "
                      "explained variance and reconstruction MSE can differ slightly from the exact solver. Choose 'full' for exact values.")
 
-    return {
+    result = {
         "algorithm": "pca", "mode": "live",
         "dataset": dataset_header(ds, n),
         "points": points_payload(pre.row_ids, pre.labels, Z[:, : params.viz_dims]),
@@ -181,7 +182,9 @@ def run_pca(ds: Dataset, params: PCAParams, cfg: Config) -> tuple[dict[str, Any]
         "preprocessing": pre.info,
         "params": {**asdict(params), "scaling": scaling, "svd_solver_requested": params.svd_solver, "svd_solver_used": solver_used},
         "notes": notes,
-    }, warnings
+    }
+    result["interpretation"] = interpret_pca(result)
+    return result, warnings
 
 
 def compute_full_pca_export(ds: Dataset, params: PCAParams, cfg: Config) -> tuple[np.ndarray, np.ndarray, np.ndarray | None, list[str] | None, str]:

@@ -42,12 +42,16 @@ from scipy.ndimage import gaussian_filter
 
 from config import Config
 from services import metrics as base_metrics
+from services.interpretation import interpret_image_compression
 from services.reconstruction import load_fashion_model
 from utils.errors import NotFoundError, PayloadTooLargeError, UnsupportedMediaError, ValidationError
 from utils.image_utils import colormap_error, encode_png, png_data_uri, to_uint8_display
-from utils.validators import get_bool, get_choice, get_int
+from utils.validators import get_bool, get_choice, get_float, get_int
 
 METHODS = ("svd", "fashion_pca")
+RANK_MODES = ("manual", "max_compression", "balanced", "max_quality")
+ENERGY_TARGETS = (80.0, 85.0, 90.0, 95.0, 97.0, 99.0, 99.5)
+MODE_DEFAULT_ENERGY = {"max_compression": 85.0, "balanced": 95.0, "max_quality": 99.0}
 
 # Safe raster image extensions -> expected Pillow format family (for mismatch warnings only;
 # valid raster images saved with a wrong extension such as WebP named .jpg are still decoded).
@@ -105,7 +109,9 @@ _BAD_MAGIC = (
     b"\x80\x03", b"\x80\x04", b"\x80\x05", b"%PDF", b"%!",
     b"\xca\xfe\xba\xbe",
 )
-_PSNR_ZERO_THRESHOLD = 1e-30
+# Float64 SVD roundoff at full rank differs slightly across BLAS builds (e.g. Windows vs Linux AVX-512);
+# 1e-26 corresponds to 260 dB PSNR, far beyond 8-bit (~48 dB) or 16-bit (~96 dB) precision.
+_PSNR_ZERO_THRESHOLD = 1e-26
 _FASHION_DISPLAY_SCALE = 8   # 28 -> 224 px nearest-neighbour preview
 
 
@@ -115,6 +121,8 @@ class CompressionParams:
     rank: int
     aspect_pad: bool = False
     invert: bool = False
+    mode: str = "manual"
+    target_energy: float | None = None
 
 
 @dataclass(frozen=True)
@@ -186,6 +194,21 @@ def load_sample_bytes(cfg: Config, sample_id: str) -> tuple[str, bytes, dict[str
 # ------------------------------------------------------------------ validation
 def parse_compression_params(raw: dict[str, Any], cfg: Config) -> CompressionParams:
     method = get_choice(raw, "method", "svd", METHODS)
+    mode = get_choice(raw, "mode", "manual", RANK_MODES)
+    target_energy: float | None = None
+    raw_te = raw.get("target_energy")
+    if raw_te is not None and str(raw_te).strip() != "":
+        val = get_float({"target_energy": raw_te}, "target_energy", 95.0, 1.0, 100.0)
+        if not any(abs(val - t) < 1e-6 for t in ENERGY_TARGETS):
+            raise ValidationError(
+                f"'target_energy' must be one of: {', '.join(str(int(t) if t.is_integer() else t) for t in ENERGY_TARGETS)}.",
+                field="target_energy",
+                code="invalid_choice",
+            )
+        target_energy = val
+    elif mode in MODE_DEFAULT_ENERGY:
+        target_energy = MODE_DEFAULT_ENERGY[mode]
+
     if method == "fashion_pca":
         max_rank = min(200, cfg.max_svd_rank)
         default_rank = min(50, max_rank)
@@ -195,7 +218,7 @@ def parse_compression_params(raw: dict[str, Any], cfg: Config) -> CompressionPar
     rank = get_int(raw, "rank", default_rank, 1, max_rank)
     aspect_pad = get_bool(raw, "aspect_pad", False)
     invert = get_bool(raw, "invert", False)
-    return CompressionParams(method=method, rank=rank, aspect_pad=aspect_pad, invert=invert)
+    return CompressionParams(method=method, rank=rank, aspect_pad=aspect_pad, invert=invert, mode=mode, target_energy=target_energy)
 
 
 def _ensure_heif_plugin() -> bool:
@@ -578,94 +601,183 @@ def _error_heatmap_stats(orig: np.ndarray, recon: np.ndarray) -> tuple[np.ndarra
 
 
 # ------------------------------------------------------------------ Method B: SVD
-def _run_svd_core(arr01: np.ndarray, k: int) -> tuple[np.ndarray, list[tuple[np.ndarray, np.ndarray, np.ndarray]], dict[str, Any]]:
-    """Run exact thin SVD per channel and return (unclipped_recon, factors, info)."""
+def decompose_svd(arr01: np.ndarray) -> dict[str, Any]:
+    """Compute exact thin SVD ONCE per channel so single-rank, auto-rank and multi-rank reuse it."""
     h, w = arr01.shape[:2]
     is_gray = arr01.ndim == 2
     channels = [arr01] if is_gray else [arr01[:, :, c] for c in range(3)]
     names = ["Gray"] if is_gray else ["R", "G", "B"]
-
-    factors: list[tuple[np.ndarray, np.ndarray, np.ndarray]] = []
-    recons: list[np.ndarray] = []
-    channel_ranks: dict[str, int] = {}
-    channel_energy: dict[str, float] = {}
-    total_sq_sum = 0.0
-    kept_sq_sum = 0.0
-    sv_curves: dict[str, list[float]] = {}
-    cum_curves: dict[str, list[float]] = {}
-
     max_r = min(h, w)
+    # Use float64 up to 512 px for exact numerical fidelity; float32 above 512 px cuts peak RAM roughly in half.
+    svd_dtype = np.float64 if max(h, w) <= 512 else np.float32
+
+    u_list: list[np.ndarray] = []
+    s_list: list[np.ndarray] = []
+    vt_list: list[np.ndarray] = []
+    channel_ranks: dict[str, int] = {}
+    channel_sq_totals: list[float] = []
+    total_sq_cum = np.zeros(max_r, dtype=np.float64)
+    total_sq_sum = 0.0
+
+    for ch_name, ch in zip(names, channels):
+        u, s, vt = np.linalg.svd(np.asarray(ch, dtype=svd_dtype), full_matrices=False)
+        eps = np.finfo(svd_dtype).eps
+        tol = float(max(h, w) * eps * (float(s[0]) if s.size else 0.0))
+        num_rank = int(np.sum(s > tol)) if s.size and float(s[0]) > 0.0 else 0
+        channel_ranks[ch_name] = num_rank
+
+        s64 = s.astype(np.float64)
+        s_sq = s64 * s64
+        ch_total = float(s_sq.sum())
+        channel_sq_totals.append(ch_total)
+        total_sq_sum += ch_total
+        total_sq_cum += np.cumsum(s_sq)
+
+        u_list.append(u)
+        s_list.append(s)
+        vt_list.append(vt)
+
+    cum_energy_total = np.ones(max_r, dtype=np.float64) if total_sq_sum == 0.0 else (total_sq_cum / total_sq_sum)
+    return {
+        "names": names,
+        "is_gray": is_gray,
+        "height": h,
+        "width": w,
+        "max_rank": max_r,
+        "u": u_list,
+        "s": s_list,
+        "vt": vt_list,
+        "channel_ranks": channel_ranks,
+        "channel_sq_totals": channel_sq_totals,
+        "total_sq_sum": total_sq_sum,
+        "cum_energy_total": cum_energy_total,
+        "compute_dtype": str(svd_dtype.__name__),
+    }
+
+
+def recommend_rank_from_svd(decomp: dict[str, Any], target_energy_pct: float, mode: str) -> dict[str, Any]:
+    """Find smallest rank k whose combined Frobenius squared-singular-value energy >= target."""
+    target_ratio = float(target_energy_pct) / 100.0
+    cum = decomp["cum_energy_total"]
+    max_r = decomp["max_rank"]
+    h, w = decomp["height"], decomp["width"]
+    ch = len(decomp["names"])
+    orig_scalars = h * w * ch
+
+    if decomp["total_sq_sum"] == 0.0:
+        rec_k = 1
+        reason = "Zero-energy (solid black) image: any rank >= 1 reproduces it identically, so k=1 is minimal."
+    else:
+        hits = np.flatnonzero(cum >= target_ratio - 1e-12)
+        rec_k = int(hits[0]) + 1 if len(hits) else max_r
+        if decomp["is_gray"]:
+            agg_desc = "single grayscale channel Frobenius norm²"
+        else:
+            agg_desc = "summed Frobenius norm² across R, G and B channels"
+        reason = (
+            f"Smallest rank reaching {target_energy_pct:g}% cumulative squared singular-value energy "
+            f"({agg_desc}): k={rec_k} retains {cum[rec_k - 1] * 100:.2f}%."
+        )
+        if decomp["channel_ranks"] and max(decomp["channel_ranks"].values()) <= 1:
+            reason = f"Constant / rank-1 image detected (matrix rank {max(decomp['channel_ranks'].values())}): k=1 captures 100% of energy."
+            rec_k = 1
+
+    lr_scalars = rec_k * (h + w + 1) * ch
+    per_ch = {}
+    for name, s_arr, ch_tot in zip(decomp["names"], decomp["s"], decomp["channel_sq_totals"]):
+        s64 = s_arr[:rec_k].astype(np.float64)
+        per_ch[name] = 1.0 if ch_tot == 0.0 else float(np.sum(s64 * s64) / ch_tot)
+
+    return {
+        "mode": mode,
+        "target_energy_pct": float(target_energy_pct),
+        "recommended_rank": rec_k,
+        "retained_energy": float(cum[rec_k - 1]),
+        "per_channel_energy": per_ch,
+        "estimated_scalars": int(lr_scalars),
+        "original_scalars": int(orig_scalars),
+        "scalar_ratio": float(orig_scalars / lr_scalars),
+        "reason": reason,
+        "aggregation_note": (
+            "For RGB images, energy is aggregated as sum_c(sum_{i<=k} σ_{c,i}²) / sum_c(sum_i σ_{c,i}²) "
+            "(total tensor Frobenius norm² ratio across R, G and B). Per-channel energy is also reported."
+            if not decomp["is_gray"]
+            else "Grayscale energy ratio equals sum_{i<=k} σᵢ² / sum_i σᵢ² (Frobenius norm² ratio)."
+        ),
+        "caveat": "Retained singular-value energy is a mathematical variance/energy ratio — NOT classification accuracy or guaranteed perceptual image quality.",
+    }
+
+
+def _reconstruct_from_svd(decomp: dict[str, Any], k: int) -> np.ndarray:
+    recons = [(u[:, :k] * s[:k]) @ vt[:k, :] for u, s, vt in zip(decomp["u"], decomp["s"], decomp["vt"])]
+    arr = recons[0] if decomp["is_gray"] else np.stack(recons, axis=2)
+    return arr.astype(np.float64, copy=False)
+
+
+def _svd_info_at_k(decomp: dict[str, Any], k: int) -> dict[str, Any]:
+    max_r = decomp["max_rank"]
     sample_idx = _downsample_indices(max_r, 200)
     if (k - 1) not in sample_idx and 0 <= k - 1 < max_r:
         sample_idx = sorted(set([*sample_idx, k - 1]))
-
-    total_cum = np.zeros(max_r, dtype=np.float64)
-
-    for ch_name, ch in zip(names, channels):
-        u, s, vt = np.linalg.svd(ch, full_matrices=False)
-        tol = float(max(h, w) * np.finfo(np.float64).eps * (s[0] if s.size else 0.0))
-        num_rank = int(np.sum(s > tol)) if s.size and s[0] > 0.0 else 0
-        channel_ranks[ch_name] = num_rank
-
-        s_sq = s * s
-        ch_total = float(s_sq.sum())
+    channel_energy: dict[str, float] = {}
+    sv_curves: dict[str, list[float]] = {}
+    cum_curves: dict[str, list[float]] = {}
+    for ch_name, s_arr, ch_total in zip(decomp["names"], decomp["s"], decomp["channel_sq_totals"]):
+        s64 = s_arr.astype(np.float64)
+        s_sq = s64 * s64
         ch_kept = float(s_sq[:k].sum())
-        total_sq_sum += ch_total
-        kept_sq_sum += ch_kept
         channel_energy[ch_name] = 1.0 if ch_total == 0.0 else ch_kept / ch_total
-
         ch_cum = np.ones(max_r, dtype=np.float64) if ch_total == 0.0 else np.cumsum(s_sq) / ch_total
-        total_cum += s_sq
-        sv_curves[ch_name] = [round(float(s[i]), 5) for i in sample_idx]
+        sv_curves[ch_name] = [round(float(s64[i]), 5) for i in sample_idx]
         cum_curves[ch_name] = [round(float(ch_cum[i]), 6) for i in sample_idx]
-
-        rec_c = (u[:, :k] * s[:k]) @ vt[:k, :]
-        recons.append(rec_c)
-        factors.append((u[:, :k].astype(np.float32), s[:k].astype(np.float32), vt[:k, :].astype(np.float32)))
-
-    recon = recons[0] if is_gray else np.stack(recons, axis=2)
-    retained_total = 1.0 if total_sq_sum == 0.0 else kept_sq_sum / total_sq_sum
-    if total_sq_sum == 0.0:
-        combined_cum = [1.0 for _ in sample_idx]
-    else:
-        cc = np.cumsum(total_cum) / total_sq_sum
-        combined_cum = [round(float(cc[i]), 6) for i in sample_idx]
-
-    info = {
-        "channel_names": names,
-        "channel_ranks": channel_ranks,
-        "original_matrix_rank": int(max(channel_ranks.values())) if channel_ranks else 0,
-        "retained_energy": retained_total,
+    return {
+        "channel_names": decomp["names"],
+        "channel_ranks": decomp["channel_ranks"],
+        "original_matrix_rank": int(max(decomp["channel_ranks"].values())) if decomp["channel_ranks"] else 0,
+        "retained_energy": float(decomp["cum_energy_total"][k - 1]),
         "retained_energy_per_channel": channel_energy,
+        "compute_dtype": decomp["compute_dtype"],
         "spectrum": {
             "ranks": [i + 1 for i in sample_idx],
             "singular_values": sv_curves,
             "cumulative_energy_per_channel": cum_curves,
-            "cumulative_energy_total": combined_cum,
+            "cumulative_energy_total": [round(float(decomp["cum_energy_total"][i]), 6) for i in sample_idx],
             "selected_rank": k,
             "max_rank": max_r,
             "downsampled": len(sample_idx) < max_r,
         },
     }
-    return recon, factors, info
+
+
+def _run_svd_core(arr01: np.ndarray, k: int) -> tuple[np.ndarray, list[tuple[np.ndarray, np.ndarray, np.ndarray]], dict[str, Any]]:
+    """Run exact thin SVD once per channel and return (unclipped_recon, factors, info)."""
+    decomp = decompose_svd(arr01)
+    recon = _reconstruct_from_svd(decomp, k)
+    factors = [(u[:, :k].astype(np.float32), s[:k].astype(np.float32), vt[:k, :].astype(np.float32)) for u, s, vt in zip(decomp["u"], decomp["s"], decomp["vt"])]
+    return recon, factors, _svd_info_at_k(decomp, k)
 
 
 def _run_svd(decoded: DecodedImage, params: CompressionParams, cfg: Config, t_decode: float, t_start: float) -> tuple[dict[str, Any], list[str]]:
     h, w = decoded.proc_height, decoded.proc_width
     max_possible = min(h, w)
-    if params.rank > max_possible:
+    if params.mode == "manual" and params.rank > max_possible:
         raise ValidationError(
             f"Requested rank k={params.rank} exceeds the maximum possible rank min({h}, {w}) = {max_possible} for this image.",
             field="rank",
             code="invalid_rank",
         )
-    k = params.rank
     channels = 1 if decoded.is_grayscale else 3
     warns = list(decoded.warnings)
     notes = list(decoded.notes)
 
     t_comp0 = time.perf_counter()
-    recon, _factors, svd_info = _run_svd_core(decoded.array01, k)
+    decomp = decompose_svd(decoded.array01)
+    rec_target = params.target_energy if params.target_energy is not None else 95.0
+    recommendation = recommend_rank_from_svd(decomp, rec_target, params.mode)
+    k = recommendation["recommended_rank"] if params.mode != "manual" else params.rank
+    recommendation["selected_rank"] = k
+    recon = _reconstruct_from_svd(decomp, k)
+    svd_info = _svd_info_at_k(decomp, k)
     t_comp = time.perf_counter() - t_comp0
 
     unclipped_metrics = _image_error_metrics(decoded.array01, recon)
@@ -803,6 +915,7 @@ def _run_svd(decoded: DecodedImage, params: CompressionParams, cfg: Config, t_de
             "is_grayscale": decoded.is_grayscale,
         },
         "spectrum": svd_info["spectrum"],
+        "recommendation": recommendation,
         "timing": {
             "decode_seconds": round(t_decode, 4),
             "compute_seconds": round(t_comp, 4),
@@ -812,6 +925,9 @@ def _run_svd(decoded: DecodedImage, params: CompressionParams, cfg: Config, t_de
         "params": {
             "method": "svd",
             "rank": k,
+            "mode": params.mode,
+            "target_energy": recommendation["target_energy_pct"],
+            "compute_dtype": svd_info["compute_dtype"],
             "aspect_pad": False,
             "invert": False,
             "profile": cfg.profile,
@@ -819,6 +935,7 @@ def _run_svd(decoded: DecodedImage, params: CompressionParams, cfg: Config, t_de
         },
         "notes": notes,
     }
+    result["interpretation"] = interpret_image_compression(result)
     return result, warns
 
 
@@ -996,6 +1113,8 @@ def _run_fashion_pca(decoded: DecodedImage, params: CompressionParams, cfg: Conf
         "params": {
             "method": "fashion_pca",
             "rank": k,
+            "mode": "manual",
+            "target_energy": None,
             "aspect_pad": params.aspect_pad,
             "invert": params.invert,
             "profile": cfg.profile,
@@ -1003,6 +1122,7 @@ def _run_fashion_pca(decoded: DecodedImage, params: CompressionParams, cfg: Conf
         },
         "notes": notes,
     }
+    result["interpretation"] = interpret_image_compression(result)
     return result, warns
 
 

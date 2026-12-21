@@ -60,3 +60,26 @@ Measured on a different host than the table above — do **not** compare timings
 
 **Why the `render` profile stays at 512 px:** `512 × 512 RGB` finishes under 1 s and peaks at 209 MB RSS, whereas `1024 × 1024 RGB` takes 8.3 s and jumps to 374 MB RSS (+223.5 MB Python peak), which leaves far too little headroom on a 512 MB instance alongside Gunicorn and the bundled Fashion-MNIST arrays.
 
+## DimenLab v2.0.0 Isolated Subprocess Benchmarks (Windows 11)
+
+Measured on 2026-12-20 (Windows 11, Python 3.12.10, `DIMENLAB_CPU_THREADS=1`), **one clean Python subprocess per workload** so fixture generation never contaminates server peak RSS (`WorkingSetSize` / `PeakWorkingSetSize`):
+
+| Workload | Profile | Seconds | Steady RSS (MB) | Peak RSS (MB) | Notes |
+|---|---|---:|---:|---:|---|
+| Idle startup (`create_app`) | `render` | 0.000 | 152.6 | 152.6 | Baseline before requests |
+| Decode + SVD `2400×1800` JPEG → `512×384` | `render` | 0.541 | 160.0 | 205.9 | 1,213.8 KB upload, `float64` |
+| Decode + SVD `1200×900` PNG → `512×384` | `render` | 0.567 | 161.0 | 206.8 | 2,319.8 KB upload, `float64` |
+| Target 100 KB (`4000×3000` 12 MP JPEG) | pre-cap | 1.050 | 157.9 | **425.8** | Motivated tightening `render` cap from 20 MP to 9 MP |
+| Target 100 KB (`3840×2160` 4K UHD JPEG) | `render` | 0.767 | 156.0 | **339.5** | 2,328.4 KB upload → 94.6 KB output (`uint8`, `q=5`) |
+| SVD `512×512` RGB (`k=50`) | `render` | 0.778 | 160.2 | 222.4 | `float64`, PSNR 29.97 dB |
+| SVD `512×512` Grayscale (`k=50`) | `render` | 0.289 | 158.0 | 195.2 | `float64`, PSNR 31.65 dB |
+| SVD `1024×1024` RGB (`k=50`) | `local` | **3.581** | 172.2 | 404.8 | `float32` (2.3× faster than v1.1.1 `float64` 8.311 s) |
+| Multi-rank gallery (`512×384`, 8 ranks) | `render` | 1.325 | 157.8 | 192.6 | Single SVD reused (0.143 s decomposition) |
+| PCA vs SVD (`28×28` grayscale) | `render` | 0.025 | 155.5 | 168.4 | Shared pixel grid, matched-budget sweep |
+| Live PCA (`2000×784 → 120`) | `render` | 0.591 | 163.6 | 251.2 | HTTP 200 |
+| Full PCA CSV export (`2000×120`) | `render` | 0.687 | 164.4 | 191.7 | 2,300.2 KB streamed CSV |
+| Live t-SNE (`500×784`, 500 iter) | `render` | 0.957 | 161.0 | 189.1 | HTTP 200 |
+| Concurrent busy guard (`ComputeSlot`) | `render` | 0.021 | — | — | Immediate HTTP `503 busy` |
+
+> **Why `render` `max_image_pixels` was lowered from `20M` to `9M`:** a 12 MP (`4000×3000`) JPEG codec search spiked to 425.8 MB peak RSS on Windows. Capping `render` at `9M` px (`6000` raw side) still covers full **4K UHD (`3840×2160`)** photos while reducing peak RSS to **339.5 MB** (~170 MB headroom under 512 MB). Note that Linux/Gunicorn memory overhead differs from Windows — verify on the deployed host.
+

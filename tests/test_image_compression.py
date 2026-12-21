@@ -99,6 +99,9 @@ def _post_img(client, raw: bytes, filename: str = "photo.png", **fields):
     ("SGI", "photo.sgi"),
 ])
 def test_valid_rgb_formats_and_dimension_preservation(client, fmt, ext):
+    Image.init()
+    if fmt not in Image.SAVE:
+        pytest.skip(f"Pillow build on this platform has no {fmt} encoder")
     arr = _synthetic_rgb(64, 96)
     raw = _make_img_bytes(arr, fmt=fmt)
     r = _post_img(client, raw, filename=ext, method="svd", rank=16)
@@ -132,11 +135,13 @@ def test_ico_multiframe_gif_and_scientific_modes(client):
     assert any("first frame" in w.lower() for w in r_gif.get_json()["warnings"])
 
     # Multi-frame MPO camera image
-    b_mpo = io.BytesIO()
-    rgb.save(b_mpo, format="MPO", save_all=True, append_images=[rgb.transpose(Image.FLIP_LEFT_RIGHT)])
-    r_mpo = _post_img(client, b_mpo.getvalue(), filename="cam.jpg", method="svd", rank=8)
-    assert r_mpo.status_code == 200
-    assert any("mpo" in w.lower() or "primary frame" in w.lower() for w in r_mpo.get_json()["warnings"])
+    Image.init()
+    if "MPO" in Image.SAVE:
+        b_mpo = io.BytesIO()
+        rgb.save(b_mpo, format="MPO", save_all=True, append_images=[rgb.transpose(Image.FLIP_LEFT_RIGHT)])
+        r_mpo = _post_img(client, b_mpo.getvalue(), filename="cam.jpg", method="svd", rank=8)
+        assert r_mpo.status_code == 200
+        assert any("mpo" in w.lower() or "primary frame" in w.lower() for w in r_mpo.get_json()["warnings"])
 
     # 16-bit grayscale TIFF (I;16), float32 TIFF (F), CMYK JPEG, 1-bit BMP/XBM, PGM, PBM, empty extension
     a16 = np.linspace(0, 65535, 48 * 64, dtype=np.uint16).reshape(48, 64)

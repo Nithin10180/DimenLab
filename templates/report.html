@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="robots" content="noindex">
-  <title>DimenLab report: {{ summary.algorithm }} on {{ summary.dataset.name or 'dataset' }}</title>
+  <title>DimenLab report — {{ summary.algorithm }} on {{ summary.dataset.name or 'dataset' }}</title>
   <script src="{{ url_for('static', filename='js/theme-init.js', v=app_version) }}"></script>
   <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css', v=app_version) }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/dashboard.css', v=app_version) }}">
@@ -12,7 +12,7 @@
 </head>
 <body>
 {% macro val(v) -%}
-  {%- if v is none -%}N/A
+  {%- if v is none or v is undefined -%}N/A
   {%- elif v is boolean -%}{{ 'yes' if v else 'no' }}
   {%- elif v is number -%}{{ ('%.6g' % v) if v is float else v }}
   {%- elif v is string -%}{{ v }}
@@ -28,84 +28,164 @@
     <button type="button" class="btn" id="close-btn">Close this tab</button>
   </div>
 
-  <h1>DimenLab experiment report</h1>
-  <p class="muted">Generated {{ summary.exported_utc }} by DimenLab v{{ summary.version }}. Every number below was computed on the server and echoed back; nothing was estimated for this report.</p>
+  <header class="report-header">
+    <div class="report-brand">
+      <span class="report-logo-mark" aria-hidden="true">DL</span>
+      <div>
+        <div class="report-brand-name">DimenLab</div>
+        <div class="small muted">Interactive Dimensionality Reduction &amp; Visualization Studio &middot; v{{ summary.version }}</div>
+      </div>
+    </div>
+    <div class="report-meta-right">
+      {% if summary.result_mode == 'precomputed' %}
+        <span class="badge pre">Precomputed demo</span>
+      {% else %}
+        <span class="badge live">Live result</span>
+      {% endif %}
+      <div class="small muted">{{ summary.exported_utc }}</div>
+    </div>
+  </header>
 
-  <p>
-    {% if summary.result_mode == 'precomputed' %}
-    <span class="badge pre">Precomputed demo</span> These results were computed offline on the developer machine, not when this report was opened.
-    {% else %}
-    <span class="badge live">Live result</span> These results were computed on the server for the settings below.
+  <h1>Experiment report: {{ summary.method_label or methodology_title }}</h1>
+  <p class="muted">Every number below was genuinely computed on the DimenLab server and echoed back for printing; no value was estimated or fabricated for this report.</p>
+
+  {% if interpretation %}
+  <section class="report-section report-callout">
+    <h2>Automatic interpretation</h2>
+    <p><strong>{{ interpretation.headline }}</strong></p>
+    {% if interpretation.points %}
+      <ul>
+        {% for p in interpretation.points %}
+          <li><strong>{{ p.topic }}:</strong> {{ p.text }}</li>
+        {% endfor %}
+      </ul>
     {% endif %}
-  </p>
-
-  <h2>Experiment</h2>
-  {{ kv({
-    'algorithm': summary.algorithm,
-    'dataset': summary.dataset.name,
-    'samples used': summary.dataset.samples_used,
-    'rows available': summary.dataset.rows_available,
-    'random seed': summary.random_seed,
-    'execution time (s)': summary.execution_time_seconds
-  }) }}
-
-  <h2>Dimensions</h2>
-  {{ kv(summary.dimensions) }}
-
-  <h2>Parameters</h2>
-  {{ kv(summary.parameters) }}
-
-  <h2>Preprocessing</h2>
-  {{ kv(summary.preprocessing) }}
-
-  <h2>Metrics</h2>
-  {% if is_comparison %}
-    {% for method, mm in metrics.items() %}
-      <h3>{{ method|upper if method in ('pca',) else method|capitalize if method == 'umap' else 't-SNE' if method == 'tsne' else method }}</h3>
-      {{ kv(mm) }}
-    {% endfor %}
-    <p class="small muted">N/A means the metric is not defined for that method. No overall winner is declared.</p>
-  {% elif is_image_compression %}
-    <h3>Rank details</h3>
-    {{ kv(metrics.rank) }}
-    <h3>Unclipped reconstruction metrics (0&ndash;1 pixel space)</h3>
-    {{ kv(metrics.metrics) }}
-    {% if metrics.metrics_display_clipped %}
-      <h3>Display-clipped metrics ([0, 1] display range)</h3>
-      {{ kv(metrics.metrics_display_clipped) }}
+    {% if interpretation.next_step %}
+      <p class="small"><strong>Suggested next step:</strong> {{ interpretation.next_step }}</p>
     {% endif %}
-    <h3>Storage &amp; compression comparison</h3>
-    {{ kv(metrics.storage) }}
-  {% else %}
-    {{ kv(metrics.metrics) }}
-    {% if metrics.not_applicable %}
-      <h3>Not applicable to this method</h3>
-      {{ kv(metrics.not_applicable) }}
+    {% if interpretation.technical_explanation %}
+      <p class="small muted"><strong>Technical / interview note:</strong> {{ interpretation.technical_explanation }}</p>
     {% endif %}
+  </section>
   {% endif %}
 
+  {% if previews %}
+  <section class="report-section">
+    <h2>Visual previews</h2>
+    <div class="report-preview-grid">
+      {% for pv in previews %}
+        <figure class="report-figure">
+          <img src="{{ pv.uri }}" alt="{{ pv.label }}">
+          <figcaption class="small muted">{{ pv.label }}</figcaption>
+        </figure>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="report-section">
+    <h2>Experiment overview</h2>
+    {{ kv({
+      'algorithm': summary.algorithm,
+      'method': summary.get('method_label') or summary.algorithm,
+      'equation': summary.get('equation'),
+      'dataset': summary.dataset.name,
+      'samples used': summary.dataset.samples_used,
+      'rows available': summary.dataset.rows_available,
+      'random seed': summary.random_seed,
+      'execution time (s)': summary.execution_time_seconds
+    }) }}
+  </section>
+
+  <section class="report-section">
+    <h2>Dimensions &amp; preprocessing</h2>
+    {{ kv(summary.dimensions) }}
+    {% if summary.preprocessing %}
+      <h3>Preprocessing</h3>
+      {{ kv(summary.preprocessing) }}
+    {% endif %}
+  </section>
+
+  <section class="report-section">
+    <h2>Parameters</h2>
+    {{ kv(summary.parameters) }}
+  </section>
+
+  <section class="report-section">
+    <h2>Evaluation metrics</h2>
+    {% if is_comparison %}
+      {% for method, mm in metrics.items() %}
+        <h3>{{ method|upper if method == 'pca' else method|capitalize if method == 'umap' else 't-SNE' if method == 'tsne' else method }}</h3>
+        {{ kv(mm) }}
+      {% endfor %}
+      <p class="small muted">N/A means the metric is not defined for that method. No overall winner is declared.</p>
+    {% elif is_image_compression %}
+      {% if metrics.recommendation %}
+        <h3>Automatic rank recommendation</h3>
+        {{ kv(metrics.recommendation) }}
+      {% endif %}
+      <h3>Rank details</h3>
+      {{ kv(metrics.rank) }}
+      <h3>Unclipped reconstruction metrics (0&ndash;1 pixel space)</h3>
+      {{ kv(metrics.metrics) }}
+      {% if metrics.metrics_display_clipped %}
+        <h3>Display-clipped metrics ([0, 1] display range)</h3>
+        {{ kv(metrics.metrics_display_clipped) }}
+      {% endif %}
+      <h3>Storage &amp; compression comparison</h3>
+      {{ kv(metrics.storage) }}
+    {% elif is_target_file_size %}
+      <h3>File-size compression summary</h3>
+      {{ kv(metrics.codec_summary) }}
+      <h3>Codec quality metrics</h3>
+      {{ kv(metrics.metrics) }}
+      {% if metrics.metrics_note %}<p class="small muted">{{ metrics.metrics_note }}</p>{% endif %}
+    {% else %}
+      {{ kv(metrics.metrics) }}
+      {% if metrics.not_applicable %}
+        <h3>Not applicable to this method</h3>
+        {{ kv(metrics.not_applicable) }}
+      {% endif %}
+    {% endif %}
+  </section>
+
   {% if metric_definitions %}
-  <h2>What the metrics mean</h2>
-  {{ kv(metric_definitions) }}
+  <section class="report-section">
+    <h2>What the metrics mean</h2>
+    {{ kv(metric_definitions) }}
+  </section>
   {% endif %}
 
   {% if notes %}
-  <h2>Notes</h2>
-  <ul>{% for n in notes %}<li>{{ n }}</li>{% endfor %}</ul>
+  <section class="report-section">
+    <h2>Notes</h2>
+    <ul>{% for n in notes %}<li>{{ n }}</li>{% endfor %}</ul>
+  </section>
   {% endif %}
 
   {% if warnings %}
-  <h2>Warnings</h2>
-  <ul>{% for w in warnings %}<li>{{ w }}</li>{% endfor %}</ul>
+  <section class="report-section">
+    <h2>Warnings</h2>
+    <ul>{% for w in warnings %}<li>{{ w }}</li>{% endfor %}</ul>
+  </section>
   {% endif %}
+
+  <section class="report-section">
+    <h2>Mathematical methodology &amp; limitations</h2>
+    <p><strong>{{ methodology_title }}:</strong> {{ methodology_text }}</p>
+    <p class="small muted">Embeddings are visualisations. Distances between clusters and cluster sizes in t-SNE or UMAP maps are not reliable measurements. Silhouette scores use known class labels and are not classification accuracy. Retained SVD energy measures Frobenius norm&sup2;, not perceptual quality or accuracy. Fashion-MNIST &copy; 2017 Zalando SE (MIT licence) where applicable; see DATASET_CREDITS.md for all sources.</p>
+  </section>
 
   {% if summary.provenance %}
-  <h2>Provenance</h2>
-  {{ kv(summary.provenance) }}
+  <section class="report-section">
+    <h2>Provenance</h2>
+    {{ kv(summary.provenance) }}
+  </section>
   {% endif %}
 
-  <h2>Reading this report</h2>
-  <p class="small muted">Embeddings are visualisations. Distances between clusters and cluster sizes in t-SNE or UMAP maps are not reliable measurements. Silhouette scores use the dataset's known labels and are not classification accuracy. Dataset: Fashion-MNIST &copy; 2017 Zalando SE (MIT licence) where applicable; see DATASET_CREDITS.md for other sources.</p>
+  <footer class="report-footer small muted">
+    DimenLab v{{ summary.version }} &middot; Author: Nithin Thokkala &middot; github.com/Nithin10180/DimenLab &middot; Use your browser's Print &rarr; Save as PDF to export cleanly.
+  </footer>
 </main>
 <script type="module" src="{{ url_for('static', filename='js/report.js', v=app_version) }}"></script>
 </body>

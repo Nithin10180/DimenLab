@@ -19,10 +19,10 @@ from werkzeug.datastructures import FileStorage
 from werkzeug.utils import secure_filename
 
 from config import APP_VERSION, Config
-from services import comparison, datasets, demos, exports, image_compression, pca_service, reconstruction, tsne_service, umap_service
+from services import comparison, datasets, demos, exports, image_compression, image_studio_ext, pca_service, reconstruction, tsne_service, umap_service
 from utils.errors import ApiError, UnsupportedMediaError, ValidationError
 from utils.serialization import fail, ok
-from utils.validators import get_dataset_id, get_int, get_int_list, validate_csv_upload
+from utils.validators import get_bool, get_dataset_id, get_int, get_int_list, validate_csv_upload
 
 bp = Blueprint("api", __name__, url_prefix="/api")
 
@@ -269,6 +269,93 @@ def compress_image_export_npz() -> Response:
     resp.headers["Cache-Control"] = "no-store"
     resp.headers["X-Content-Type-Options"] = "nosniff"
     return resp
+
+
+@bp.post("/images/compare-ranks")
+def compare_ranks_endpoint() -> Response:
+    """Run SVD once and evaluate multiple valid ranks for gallery + curves (never cached or logged)."""
+    _throttle()
+    filename, raw, params, is_sample = _read_image_input()
+    c = cfg()
+    started = time.perf_counter()
+    with svc().slot.acquire():
+        data, run_warnings = image_studio_ext.compare_image_ranks(filename, raw, c, params.get("ranks"))
+    meta = {
+        "mode": "live",
+        "cache_hit": False,
+        "elapsed_seconds": round(time.perf_counter() - started, 4),
+        "is_sample": is_sample,
+    }
+    return ok(data, meta, run_warnings)
+
+
+@bp.post("/images/compare-pca-svd")
+def compare_pca_svd_endpoint() -> Response:
+    """Compare Fashion-MNIST PCA vs exact SVD on identical 28x28 grayscale pixels."""
+    _throttle()
+    filename, raw, params, is_sample = _read_image_input()
+    c = cfg()
+    k_pca = get_int(params, "k_pca", 50, 1, 200)
+    r_svd = get_int(params, "r_svd", 5, 1, 28)
+    aspect_pad = get_bool(params, "aspect_pad", False)
+    invert = get_bool(params, "invert", False)
+    started = time.perf_counter()
+    with svc().slot.acquire():
+        data, run_warnings = image_studio_ext.compare_pca_and_svd(
+            filename, raw, c, k_pca=k_pca, r_svd=r_svd, aspect_pad=aspect_pad, invert=invert
+        )
+    meta = {
+        "mode": "live",
+        "cache_hit": False,
+        "elapsed_seconds": round(time.perf_counter() - started, 4),
+        "is_sample": is_sample,
+    }
+    return ok(data, meta, run_warnings)
+
+
+@bp.post("/images/target-size")
+def target_size_endpoint() -> Response:
+    """Compress an uploaded image to a target JPEG or WebP file size via bounded quality search."""
+    _throttle()
+    filename, raw, params, is_sample = _read_image_input()
+    c = cfg()
+    parsed = image_studio_ext.parse_target_size_params(params)
+    started = time.perf_counter()
+    with svc().slot.acquire():
+        data, run_warnings = image_studio_ext.compress_to_target_size(
+            filename, raw, c,
+            target_bytes=parsed["target_bytes"],
+            output_format=parsed["output_format"],
+            allow_resize=parsed["allow_resize"],
+        )
+    meta = {
+        "mode": "live",
+        "cache_hit": False,
+        "elapsed_seconds": round(time.perf_counter() - started, 4),
+        "is_sample": is_sample,
+        "config": parsed,
+    }
+    return ok(data, meta, run_warnings)
+
+
+@bp.post("/images/utility")
+def image_utility_endpoint() -> Response:
+    """Format conversion, grayscale, resize, EXIF orientation and metadata stripping."""
+    _throttle()
+    filename, raw, params, is_sample = _read_image_input()
+    c = cfg()
+    parsed = image_studio_ext.parse_utility_params(params, c)
+    started = time.perf_counter()
+    with svc().slot.acquire():
+        data, run_warnings = image_studio_ext.apply_image_utility(filename, raw, c, parsed)
+    meta = {
+        "mode": "live",
+        "cache_hit": False,
+        "elapsed_seconds": round(time.perf_counter() - started, 4),
+        "is_sample": is_sample,
+        "config": parsed,
+    }
+    return ok(data, meta, run_warnings)
 
 
 # ------------------------------------------------------------------------ other

@@ -6,11 +6,13 @@ _THREADS = os.environ.get("DIMENLAB_CPU_THREADS", "1")
 for _var in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS", "NUMEXPR_NUM_THREADS"):
     os.environ.setdefault(_var, _THREADS)
 
+import io
 import logging
 import time
 from types import SimpleNamespace
 
 from flask import Flask, g, render_template, request
+from flask.wrappers import Request
 from werkzeug.exceptions import HTTPException
 from werkzeug.middleware.proxy_fix import ProxyFix
 
@@ -49,10 +51,25 @@ def _setup_logging(cfg: Config) -> None:
     logging.getLogger("PIL").setLevel(logging.WARNING)
 
 
+class InMemoryRequest(Request):
+    """Force multipart file uploads into RAM (``io.BytesIO``) instead of Werkzeug's 500 KB temp-file spool.
+
+    Total request bytes stay strictly bounded by Flask's ``MAX_CONTENT_LENGTH`` and ``max_form_parts``,
+    making the privacy promise ("uploaded files are never written to disk") actually true for every upload.
+    """
+
+    max_form_parts = 32
+    max_form_memory_size = 4 * 1024 * 1024
+
+    def _get_file_stream(self, total_content_length, content_type, filename=None, content_length=None):
+        return io.BytesIO()
+
+
 def create_app(config: Config | None = None) -> Flask:
     cfg = config or Config.from_env()
     _setup_logging(cfg)
     app = Flask(__name__, static_folder="static", template_folder="templates")
+    app.request_class = InMemoryRequest
     app.config.update(MAX_CONTENT_LENGTH=cfg.max_content_length, SEND_FILE_MAX_AGE_DEFAULT=3600, JSON_AS_ASCII=False)
     app.json.sort_keys = False
     if cfg.trust_proxy:   # Render terminates TLS and forwards client IP/proto in X-Forwarded-* headers

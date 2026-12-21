@@ -2,29 +2,23 @@
 {% from "_macros.html" import icon %}
 {% block content %}
 <div class="stack">
-  <div class="notice info" role="note">
-    {{ icon('lock') }}
-    <div>
-      <p><strong>Private, in-memory processing.</strong> Uploaded raster images (JPG, JPEG, PNG, WebP, AVIF, GIF, BMP, TIFF, ICO, PPM, TGA, PCX, QOI, JPEG&nbsp;2000 and more) are decoded in memory, stripped of all EXIF/ICC/text metadata, and never saved, cached or logged on the server. Compression runs only when you click <strong>Process Image</strong>.</p>
-    </div>
+  <div class="studio-head-meta">
+    <span class="privacy-pill" role="note">{{ icon('lock') }}<span><strong>In-memory only</strong> &middot; Never written to disk, cached or logged &middot; Metadata stripped</span></span>
+    <span class="badge na" id="ic-profile-badge">{{ app_config.profile }} &middot; max {{ app_config.max_image_dimension }} px SVD</span>
   </div>
 
-  <div class="lab studio-lab">
-    <form class="panel controls" id="ic-form" novalidate autocomplete="off" aria-label="Image compression controls">
-      <div class="panel-head"><h2>Controls</h2><span class="sub" id="ic-profile-badge">{{ app_config.profile }}</span></div>
-      <div class="panel-body">
-        <div class="field">
-          <span class="label">Source image</span>
-          <div class="dropzone studio-dropzone" id="ic-dropzone" role="region" aria-label="Upload an image">
-            {{ icon('upload') }}
-            <p class="small"><strong>Drop any raster image here</strong></p>
-            <p class="hint" id="ic-upload-limits">JPG, PNG, WebP, AVIF, GIF, BMP, TIFF, ICO, etc. &middot; max 4 MB</p>
-            <button type="button" class="btn btn-sm" id="ic-browse-btn">{{ icon('file') }}Browse Image</button>
-            <input class="sr-only" type="file" id="ic-file" accept="image/*,.jpg,.jpeg,.jpe,.jfif,.pjpeg,.pjp,.mpo,.png,.apng,.webp,.avif,.avifs,.gif,.bmp,.dib,.tif,.tiff,.ico,.cur,.ppm,.pgm,.pbm,.pnm,.pfm,.tga,.icb,.vda,.vst,.pcx,.dcx,.qoi,.jp2,.j2k,.j2c,.jpc,.jpf,.jpx,.dds,.sgi,.bw,.rgb,.rgba,.ras,.xbm,.xpm,.icns,.psd,.heic,.heif,.hif">
-          </div>
-          <div class="err" id="ic-file-err" role="alert" hidden></div>
+  <!-- Shared source selector across all 5 Studio tools -->
+  <section class="panel" aria-label="Source image selector">
+    <div class="panel-body studio-source-bar">
+      <div class="stack" style="gap:10px">
+        <div class="dropzone studio-dropzone" id="ic-dropzone" role="region" aria-label="Upload an image">
+          {{ icon('upload') }}
+          <p class="small"><strong>Drop image here</strong> or</p>
+          <button type="button" class="btn btn-sm" id="ic-browse-btn">{{ icon('file') }}Browse Image</button>
+          <p class="hint" id="ic-upload-limits">JPG, PNG, WebP, AVIF, GIF, BMP, TIFF, etc.</p>
+          <input class="sr-only" type="file" id="ic-file" accept="image/*,.jpg,.jpeg,.jpe,.jfif,.pjpeg,.pjp,.mpo,.png,.apng,.webp,.avif,.avifs,.gif,.bmp,.dib,.tif,.tiff,.ico,.cur,.ppm,.pgm,.pbm,.pnm,.pfm,.tga,.icb,.vda,.vst,.pcx,.dcx,.qoi,.jp2,.j2k,.j2c,.jpc,.jpf,.jpx,.dds,.sgi,.bw,.rgb,.rgba,.ras,.xbm,.xpm,.icns,.psd,.heic,.heif,.hif">
         </div>
-
+        <div class="err" id="ic-file-err" role="alert" hidden></div>
         <div id="ic-preview-card" class="studio-preview-card" hidden>
           <img id="ic-source-preview" alt="Selected source image preview">
           <div class="studio-preview-meta">
@@ -33,242 +27,555 @@
             <span id="ic-source-size" class="small faint"></span>
           </div>
         </div>
-        <div id="ic-resize-notice" class="notice warn small" role="status" hidden style="margin-bottom:var(--s4)"></div>
-
-        <fieldset class="field">
-          <legend class="label">Method</legend>
-          <div class="method-cards" role="radiogroup" aria-label="Image processing method">
-            <label class="method-card">
-              <input type="radio" name="method" value="svd" checked>
-              <div>
-                <strong>Truncated SVD</strong>
-                <span>Any photo (RGB or grayscale). Exact A &approx; U<sub>k</sub>&Sigma;<sub>k</sub>V<sub>k</sub><sup>T</sup>; preserves width &times; height.</span>
-              </div>
-            </label>
-            <label class="method-card">
-              <input type="radio" name="method" value="fashion_pca">
-              <div>
-                <strong>Fashion-MNIST PCA</strong>
-                <span>Clothing model only (28&times;28 grayscale, 784 &rarr; k). Unsuitable for general photos.</span>
-              </div>
-            </label>
-          </div>
-        </fieldset>
-
-        <div id="ic-fashion-opts" class="field" hidden>
-          <div class="notice warn small" style="margin-bottom:var(--s3)">
-            {{ icon('alert') }}
-            <p>Trained on 5,000 <strong>28&times;28 grayscale clothing images</strong> (bright items on dark backgrounds). Do not treat reconstructions of general photographs as valid compression, and no class label is predicted.</p>
-          </div>
-          <label class="check" style="margin-bottom:8px">
-            <input type="checkbox" id="ic-aspect-pad" name="aspect_pad">
-            <span>Preserve aspect ratio<span class="hint" style="display:block">Square-pad with border luminance before resizing to 28&times;28.</span></span>
-          </label>
-          <label class="check">
-            <input type="checkbox" id="ic-invert" name="invert">
-            <span>Invert brightness<span class="hint" style="display:block">Helpful for dark clothing on a bright/white background.</span></span>
-          </label>
-        </div>
-
-        <div class="field">
-          <label for="ic-rank">
-            <span id="ic-rank-label">Compression rank (k)</span>
-            <output class="range-out" id="ic-rank-out" for="ic-rank">50</output>
-          </label>
-          <input id="ic-rank" type="range" name="rank" min="1" max="{{ app_config.max_svd_rank }}" step="1" value="50">
-          <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
-            <input id="ic-rank-num" type="number" min="1" max="{{ app_config.max_svd_rank }}" step="1" value="50" inputmode="numeric" aria-label="Numeric rank value" style="max-width:110px">
-            <span class="hint" id="ic-rank-estimate" style="flex:1"></span>
-          </div>
-          <div class="hint" id="ic-rank-hint">Adjust freely — processing starts only when you click Process Image.</div>
-        </div>
-
-        <div class="field" style="margin-bottom:var(--s2)">
-          <span class="label">Quick presets</span>
-          <div class="kbar" id="ic-presets" role="group" aria-label="Compression detail presets">
-            <button type="button" class="kbtn" data-preset="low">Low</button>
-            <button type="button" class="kbtn" data-preset="medium">Medium</button>
-            <button type="button" class="kbtn" data-preset="high">High</button>
-            <button type="button" class="kbtn" data-preset="full">Full rank</button>
-          </div>
-        </div>
       </div>
 
-      <div class="actions">
-        <button type="submit" class="btn btn-primary" id="ic-process-btn">{{ icon('play') }}Process Image</button>
-        <button type="button" class="btn" id="ic-reset-btn" title="Reset image and settings">{{ icon('reset') }}Reset</button>
-      </div>
-    </form>
-
-    <div class="results" id="ic-results" aria-live="polite">
-      <section class="panel" aria-label="Sample photographs">
-        <div class="panel-head">
-          <h2>Try a sample photograph</h2>
-          <span class="sub">original &amp; procedural images &mdash; no upload required</span>
+      <div>
+        <div class="small muted" style="margin-bottom:8px;font-weight:500">Or pick a sample image</div>
+        <div class="sample-strip" id="ic-samples" role="group" aria-label="Built-in sample images">
+          <p class="small muted">Loading sample photographs&hellip;</p>
         </div>
+        <div id="ic-resize-notice" class="notice warn small" role="status" hidden style="margin-top:var(--s3)"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 5 Studio tool tabs -->
+  <div class="studio-tabs" role="tablist" aria-label="Image Compression Studio modes" id="studio-mode-tabs">
+    <button class="tab" role="tab" id="tab-mode-single" aria-controls="pane-mode-single" aria-selected="true" type="button">SVD &amp; PCA Studio</button>
+    <button class="tab" role="tab" id="tab-mode-gallery" aria-controls="pane-mode-gallery" aria-selected="false" type="button" tabindex="-1">Multi-Rank Gallery</button>
+    <button class="tab" role="tab" id="tab-mode-compare" aria-controls="pane-mode-compare" aria-selected="false" type="button" tabindex="-1">PCA vs SVD (28&times;28)</button>
+    <button class="tab" role="tab" id="tab-mode-target" aria-controls="pane-mode-target" aria-selected="false" type="button" tabindex="-1">Target File Size</button>
+    <button class="tab" role="tab" id="tab-mode-util" aria-controls="pane-mode-util" aria-selected="false" type="button" tabindex="-1">Image Utilities</button>
+  </div>
+
+  <!-- TAB 1: SVD & PCA Studio + Automatic Rank Recommendation -->
+  <div id="pane-mode-single" role="tabpanel" aria-labelledby="tab-mode-single">
+    <div class="lab studio-lab">
+      <form class="panel controls" id="ic-form" novalidate autocomplete="off" aria-label="Image compression controls">
+        <div class="panel-head"><h2>Controls</h2><span class="sub">SVD &amp; PCA</span></div>
         <div class="panel-body">
-          <div class="sample-strip" id="ic-samples" role="group" aria-label="Built-in sample images">
-            <p class="small muted">Loading sample photographs&hellip;</p>
+          <fieldset class="field">
+            <legend class="label">Method</legend>
+            <div class="method-cards" role="radiogroup" aria-label="Image processing method">
+              <label class="method-card">
+                <input type="radio" name="method" value="svd" checked>
+                <div>
+                  <strong>Truncated SVD</strong>
+                  <span>Any photo (RGB or grayscale). Exact A &approx; U<sub>k</sub>&Sigma;<sub>k</sub>V<sub>k</sub><sup>T</sup>; preserves width &times; height.</span>
+                </div>
+              </label>
+              <label class="method-card">
+                <input type="radio" name="method" value="fashion_pca">
+                <div>
+                  <strong>Fashion-MNIST PCA</strong>
+                  <span>Clothing model only (28&times;28 grayscale, 784 &rarr; k). Unsuitable for general photos.</span>
+                </div>
+              </label>
+            </div>
+          </fieldset>
+
+          <!-- Automatic Rank Recommendation (SVD only) -->
+          <div class="advisor-box" id="ic-advisor-box">
+            <span class="label">Automatic rank advisor</span>
+            <div class="advisor-modes" role="group" aria-label="Automatic rank recommendation mode" id="ic-mode-btns">
+              <button type="button" class="advisor-mode-btn" data-mode="manual" aria-pressed="true">Manual</button>
+              <button type="button" class="advisor-mode-btn" data-mode="max_compression" aria-pressed="false">Max Compression</button>
+              <button type="button" class="advisor-mode-btn" data-mode="balanced" aria-pressed="false">Balanced</button>
+              <button type="button" class="advisor-mode-btn" data-mode="max_quality" aria-pressed="false">Max Quality</button>
+            </div>
+            <div class="field" id="ic-energy-target-wrap" style="margin:8px 0 0" hidden>
+              <label for="ic-energy-target">Energy retention target</label>
+              <select id="ic-energy-target" name="target_energy">
+                <option value="80">80%</option>
+                <option value="85">85% (Max Compression default)</option>
+                <option value="90">90%</option>
+                <option value="95" selected>95% (Balanced default)</option>
+                <option value="97">97%</option>
+                <option value="99">99% (Max Quality default)</option>
+                <option value="99.5">99.5%</option>
+              </select>
+              <p class="hint" style="margin:4px 0 0">Selects the smallest rank meeting the target cumulative squared singular-value energy (not accuracy or perceptual quality).</p>
+            </div>
+            <div class="advisor-result" id="ic-advisor-result" hidden></div>
+          </div>
+
+          <div id="ic-fashion-opts" class="field" hidden>
+            <div class="notice warn small" style="margin-bottom:var(--s3)">
+              {{ icon('alert') }}
+              <p>Trained on 5,000 <strong>28&times;28 grayscale clothing images</strong> (bright items on dark backgrounds). Do not treat reconstructions of general photographs as valid compression, and no class label is predicted.</p>
+            </div>
+            <label class="check" style="margin-bottom:8px">
+              <input type="checkbox" id="ic-aspect-pad" name="aspect_pad">
+              <span>Preserve aspect ratio<span class="hint" style="display:block">Square-pad with border luminance before resizing to 28&times;28.</span></span>
+            </label>
+            <label class="check">
+              <input type="checkbox" id="ic-invert" name="invert">
+              <span>Invert brightness<span class="hint" style="display:block">Helpful for dark clothing on a bright/white background.</span></span>
+            </label>
+          </div>
+
+          <div class="field" id="ic-rank-field">
+            <label for="ic-rank">
+              <span id="ic-rank-label">Compression rank (k)</span>
+              <output class="range-out" id="ic-rank-out" for="ic-rank">50</output>
+            </label>
+            <input id="ic-rank" type="range" name="rank" min="1" max="{{ app_config.max_svd_rank }}" step="1" value="50">
+            <div style="display:flex;align-items:center;gap:8px;margin-top:4px">
+              <input id="ic-rank-num" type="number" min="1" max="{{ app_config.max_svd_rank }}" step="1" value="50" inputmode="numeric" aria-label="Numeric rank value" style="max-width:110px">
+              <span class="hint" id="ic-rank-estimate" style="flex:1"></span>
+            </div>
+            <div class="hint" id="ic-rank-hint">Adjust freely — processing runs only when you click Process Image.</div>
+          </div>
+
+          <div class="field" id="ic-presets-field" style="margin-bottom:var(--s2)">
+            <span class="label">Quick presets</span>
+            <div class="kbar" id="ic-presets" role="group" aria-label="Compression detail presets">
+              <button type="button" class="kbtn" data-preset="low">Low</button>
+              <button type="button" class="kbtn" data-preset="medium">Medium</button>
+              <button type="button" class="kbtn" data-preset="high">High</button>
+              <button type="button" class="kbtn" data-preset="full">Full rank</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="actions">
+          <button type="submit" class="btn btn-primary" id="ic-process-btn">{{ icon('play') }}Process Image</button>
+          <button type="button" class="btn" id="ic-reset-btn" title="Reset image and settings">{{ icon('reset') }}Reset</button>
+        </div>
+      </form>
+
+      <div class="results" id="ic-results" aria-live="polite">
+        <div id="ic-progress" class="panel" hidden>
+          <div class="panel-body">
+            <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
+              <span class="spinner" aria-hidden="true"></span>
+              <strong id="ic-progress-text">Processing image on server&hellip;</strong>
+            </div>
+            <div class="progress-bar" role="progressbar" aria-label="Processing image" aria-valuemin="0" aria-valuemax="100"><div class="progress-fill"></div></div>
+          </div>
+        </div>
+        <div id="ic-error"></div>
+        <div id="ic-empty" class="panel">
+          <div class="empty">
+            {{ icon('sliders') }}
+            <h3>Ready to compress</h3>
+            <p>Pick a sample photograph above or upload any raster image, choose <strong>Manual</strong> or an automatic energy-target mode, and click <strong>Process Image</strong>.</p>
+          </div>
+        </div>
+
+        <div id="ic-output" class="stack" hidden>
+          <div id="ic-resultbar"></div>
+          <div id="ic-warnings"></div>
+          <div id="ic-interpretation"></div>
+
+          <section class="panel" aria-label="Visual comparison">
+            <div class="panel-head">
+              <div>
+                <h2 id="ic-view-title">Visual comparison</h2>
+                <span class="sub mono" id="ic-equation"></span>
+              </div>
+              <div class="btn-row">
+                <button type="button" class="btn btn-sm btn-primary" id="ic-dl-png">{{ icon('download') }}Reconstructed PNG</button>
+                <button type="button" class="btn btn-sm" id="ic-dl-npz">{{ icon('download') }}Compressed .npz</button>
+              </div>
+            </div>
+
+            <div class="tabs" role="tablist" aria-label="Comparison view mode" id="ic-view-tabs">
+              <button class="tab" role="tab" id="tab-ic-side" aria-controls="pane-ic-side" aria-selected="true" type="button">Side by side</button>
+              <button class="tab" role="tab" id="tab-ic-slider" aria-controls="pane-ic-slider" aria-selected="false" type="button" tabindex="-1">Before / After slider</button>
+              <button class="tab" role="tab" id="tab-ic-zoom" aria-controls="pane-ic-zoom" aria-selected="false" type="button" tabindex="-1">Magnify &amp; zoom</button>
+            </div>
+
+            <div class="tabpanel panel-body" id="pane-ic-side" role="tabpanel" aria-labelledby="tab-ic-side">
+              <div class="studio-compare-grid" id="ic-side-grid">
+                <figure class="studio-fig">
+                  <div class="studio-img-frame"><img id="ic-img-orig" alt="Original processed image"></div>
+                  <figcaption><strong>Original</strong><span id="ic-cap-orig"></span></figcaption>
+                </figure>
+                <figure class="studio-fig" id="ic-fig-model-input" hidden>
+                  <div class="studio-img-frame"><img id="ic-img-model-input" class="pixelated" alt="Preprocessed 28 by 28 grayscale model input"></div>
+                  <figcaption><strong>Model input (28&times;28)</strong><span id="ic-cap-input">grayscale, normalised 0&ndash;1</span></figcaption>
+                </figure>
+                <figure class="studio-fig">
+                  <div class="studio-img-frame"><img id="ic-img-recon" alt="Reconstructed image"></div>
+                  <figcaption><strong id="ic-cap-recon-title">Reconstructed</strong><span id="ic-cap-recon"></span></figcaption>
+                </figure>
+                <figure class="studio-fig">
+                  <div class="studio-img-frame"><img id="ic-img-heat" alt="Absolute pixel reconstruction error heatmap"></div>
+                  <figcaption><strong>Error heatmap</strong><span id="ic-cap-heat"></span></figcaption>
+                  <div class="heatmap-legend" aria-hidden="true">
+                    <span class="mono">0</span>
+                    <div class="heatmap-ramp"></div>
+                    <span class="mono" id="ic-heat-max">0.000</span>
+                  </div>
+                  <div class="hint" id="ic-heat-stats"></div>
+                </figure>
+              </div>
+            </div>
+
+            <div class="tabpanel panel-body" id="pane-ic-slider" role="tabpanel" aria-labelledby="tab-ic-slider" hidden>
+              <p class="small muted" id="ic-slider-note" style="margin-bottom:var(--s3)">Drag the divider or use the slider below (keyboard arrow keys supported).</p>
+              <div class="ba-wrap">
+                <div class="ba-stage" id="ic-ba-stage">
+                  <img id="ic-ba-after" alt="Reconstructed image (after)">
+                  <div class="ba-before-clip" id="ic-ba-clip">
+                    <img id="ic-ba-before" alt="Reference image (before)">
+                  </div>
+                  <div class="ba-divider" id="ic-ba-divider" aria-hidden="true"><span></span></div>
+                  <span class="ba-label ba-label-l" id="ic-ba-label-l">Original</span>
+                  <span class="ba-label ba-label-r" id="ic-ba-label-r">Reconstructed</span>
+                </div>
+                <div class="field" style="margin:var(--s3) 0 0">
+                  <label for="ic-ba-range">Reveal split <output class="range-out" id="ic-ba-out" for="ic-ba-range">50%</output></label>
+                  <input type="range" id="ic-ba-range" min="0" max="100" value="50" step="1">
+                </div>
+              </div>
+            </div>
+
+            <div class="tabpanel panel-body" id="pane-ic-zoom" role="tabpanel" aria-labelledby="tab-ic-zoom" hidden>
+              <div class="chart-toolbar" style="padding:0 0 var(--s3);border-bottom:1px solid var(--border);margin-bottom:var(--s3)">
+                <div class="seg" role="radiogroup" aria-label="Magnification level" id="ic-zoom-levels">
+                  <label><input type="radio" name="ic-zoom" value="1" checked>1&times;</label>
+                  <label><input type="radio" name="ic-zoom" value="2">2&times;</label>
+                  <label><input type="radio" name="ic-zoom" value="4">4&times;</label>
+                  <label><input type="radio" name="ic-zoom" value="8">8&times;</label>
+                </div>
+                <label class="check"><input type="checkbox" id="ic-zoom-pixelated" checked><span>Crisp pixels (nearest-neighbour)</span></label>
+              </div>
+              <div class="grid-2">
+                <div>
+                  <div class="small muted" style="margin-bottom:6px"><strong id="ic-zoom-orig-label">Original</strong> (scroll to pan)</div>
+                  <div class="zoom-viewport" id="ic-zoom-left"><img id="ic-zoom-orig" alt="Magnified original image"></div>
+                </div>
+                <div>
+                  <div class="small muted" style="margin-bottom:6px"><strong id="ic-zoom-recon-label">Reconstructed</strong> (synchronised scroll)</div>
+                  <div class="zoom-viewport" id="ic-zoom-right"><img id="ic-zoom-recon" alt="Magnified reconstructed image"></div>
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <div id="ic-kpis"></div>
+
+          <div class="stack">
+            <section class="panel" aria-label="Quality metrics">
+              <div class="panel-head"><h2>Reconstruction quality metrics</h2><span class="sub">unclipped vs display-clipped</span></div>
+              <div id="ic-quality-table"></div>
+              <div class="panel-body small faint" id="ic-quality-note"></div>
+            </section>
+            <section class="panel" aria-label="Storage and compression analysis">
+              <div class="panel-head"><h2>Estimated vs actual storage</h2><span class="sub">honest byte accounting</span></div>
+              <div id="ic-storage-table"></div>
+              <div class="panel-body small faint" id="ic-storage-note"></div>
+            </section>
+          </div>
+
+          <div class="grid-2">
+            <section class="panel" id="ic-spectrum-panel" aria-label="Singular value spectrum">
+              <div class="panel-head">
+                <h2>Singular value spectrum</h2>
+                <div class="seg" role="radiogroup" aria-label="Spectrum chart mode">
+                  <label><input type="radio" name="ic-spec-mode" value="energy" checked>Energy %</label>
+                  <label><input type="radio" name="ic-spec-mode" value="sv">Singular values</label>
+                </div>
+              </div>
+              <div class="chart short" id="ic-chart-spectrum" role="img" aria-label="Singular value spectrum and cumulative energy"></div>
+              <div class="chart-caption" id="ic-chart-spectrum-caption"></div>
+            </section>
+            <section class="panel" aria-label="Storage size comparison chart">
+              <div class="panel-head"><h2>Size comparison (KB)</h2><span class="sub">encoded files vs matrix representation</span></div>
+              <div class="chart short" id="ic-chart-storage" role="img" aria-label="Bar chart comparing file sizes and low-rank representation size"></div>
+              <div class="chart-caption" id="ic-chart-storage-caption"></div>
+            </section>
+          </div>
+
+          <section class="panel" aria-label="Technical notes and caveats">
+            <div class="panel-head"><h2>Notes &amp; methodology</h2></div>
+            <div class="panel-body"><ul class="list-tight small muted" id="ic-notes"></ul></div>
+          </section>
+
+          <div id="ic-exports"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 2: Multi-Rank Comparison Gallery -->
+  <div id="pane-mode-gallery" role="tabpanel" aria-labelledby="tab-mode-gallery" hidden>
+    <div class="stack">
+      <section class="panel">
+        <div class="panel-head">
+          <div>
+            <h2>Multi-rank SVD comparison gallery</h2>
+            <span class="sub">Computes thin SVD once per image and reuses U, &Sigma;, V<sup>T</sup> across valid ranks (5, 10, 20, 50, 100, 150, 200, full)</span>
+          </div>
+          <button type="button" class="btn btn-primary btn-sm" id="gal-run-btn">{{ icon('play') }}Generate Rank Gallery</button>
+        </div>
+        <div class="panel-body small muted">
+          Preview thumbnails are bounded for memory safety while every MSE, RMSE, PSNR, SSIM and energy metric is computed at the full processed resolution.
+        </div>
+      </section>
+
+      <div id="gal-progress" class="panel" hidden>
+        <div class="panel-body">
+          <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px"><span class="spinner" aria-hidden="true"></span><strong>Decomposing image once and rendering rank gallery&hellip;</strong></div>
+          <div class="progress-bar"><div class="progress-fill"></div></div>
+        </div>
+      </div>
+      <div id="gal-error"></div>
+
+      <div id="gal-output" class="stack" hidden>
+        <div id="gal-warnings"></div>
+        <div id="gal-interpretation"></div>
+
+        <section class="panel">
+          <div class="panel-head"><h2>Gallery cards</h2><span class="sub" id="gal-timing"></span></div>
+          <div class="panel-body">
+            <div class="rank-gallery" id="gal-cards"></div>
+          </div>
+        </section>
+
+        <section class="panel">
+          <div class="panel-head">
+            <h2>Synchronized rank comparison slider</h2>
+            <div class="btn-row" style="align-items:center">
+              <label class="small muted">Left <select id="gal-left-sel" aria-label="Left rank"></select></label>
+              <label class="small muted">Right <select id="gal-right-sel" aria-label="Right rank"></select></label>
+              <div class="seg" role="radiogroup" aria-label="Gallery zoom level">
+                <label><input type="radio" name="gal-zoom" value="1" checked>1&times;</label>
+                <label><input type="radio" name="gal-zoom" value="2">2&times;</label>
+                <label><input type="radio" name="gal-zoom" value="4">4&times;</label>
+              </div>
+            </div>
+          </div>
+          <div class="panel-body">
+            <div class="ba-wrap">
+              <div class="ba-stage" id="gal-ba-stage" style="overflow:auto">
+                <div id="gal-ba-inner" style="position:relative;width:100%">
+                  <img id="gal-ba-after" alt="Higher rank reconstruction">
+                  <div class="ba-before-clip" id="gal-ba-clip"><img id="gal-ba-before" alt="Lower rank reconstruction"></div>
+                  <div class="ba-divider" id="gal-ba-divider" aria-hidden="true"><span></span></div>
+                </div>
+                <span class="ba-label ba-label-l" id="gal-ba-label-l">Left</span>
+                <span class="ba-label ba-label-r" id="gal-ba-label-r">Right</span>
+              </div>
+              <div class="field" style="margin:var(--s3) 0 0">
+                <label for="gal-ba-range">Reveal split <output class="range-out" id="gal-ba-out" for="gal-ba-range">50%</output></label>
+                <input type="range" id="gal-ba-range" min="0" max="100" value="50" step="1">
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <div class="grid-2">
+          <section class="panel"><div class="panel-head"><h2>Rank vs MSE (unclipped)</h2></div><div class="chart short" id="gal-chart-mse"></div></section>
+          <section class="panel"><div class="panel-head"><h2>Rank vs PSNR (dB)</h2><span class="sub">finite ranks plotted</span></div><div class="chart short" id="gal-chart-psnr"></div></section>
+          <section class="panel"><div class="panel-head"><h2>Rank vs SSIM</h2></div><div class="chart short" id="gal-chart-ssim"></div></section>
+          <section class="panel"><div class="panel-head"><h2>Rank vs Retained Energy (%)</h2></div><div class="chart short" id="gal-chart-energy"></div></section>
+        </div>
+        <section class="panel">
+          <div class="panel-head"><h2>Rank vs Representation Size (scalars)</h2><span class="sub">dashed line = original pixel count H &times; W &times; C</span></div>
+          <div class="chart short" id="gal-chart-size"></div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 3: PCA vs SVD (28x28 fair comparison) -->
+  <div id="pane-mode-compare" role="tabpanel" aria-labelledby="tab-mode-compare" hidden>
+    <div class="stack">
+      <div class="notice warn" role="note">
+        {{ icon('alert') }}
+        <p>Identical 28&times;28 grayscale grid. Fashion-MNIST PCA is clothing-only (~615.6&nbsp;KB shared model overhead); one SVD rank costs <strong>57 scalars</strong> (<code>28+28+1</code>).</p>
+      </div>
+      <section class="panel">
+        <div class="panel-head"><h2>PCA vs SVD settings</h2><button type="button" class="btn btn-primary btn-sm" id="cmp-run-btn">{{ icon('play') }}Compare PCA vs SVD</button></div>
+        <div class="panel-body grid-3" style="align-items:end">
+          <div class="field" style="margin:0">
+            <label for="cmp-kpca">PCA components (k) <output class="range-out" id="cmp-kpca-out" for="cmp-kpca">50</output></label>
+            <input type="range" id="cmp-kpca" min="1" max="200" value="50">
+          </div>
+          <div class="field" style="margin:0">
+            <label for="cmp-rsvd">SVD rank (r) <output class="range-out" id="cmp-rsvd-out" for="cmp-rsvd">5</output></label>
+            <input type="range" id="cmp-rsvd" min="1" max="28" value="5">
+          </div>
+          <div style="display:flex;gap:14px;flex-wrap:wrap">
+            <label class="check"><input type="checkbox" id="cmp-pad"><span>Aspect pad</span></label>
+            <label class="check"><input type="checkbox" id="cmp-invert"><span>Invert</span></label>
           </div>
         </div>
       </section>
 
-      <div id="ic-progress" class="panel" hidden>
-        <div class="panel-body">
-          <div style="display:flex;align-items:center;gap:12px;margin-bottom:8px">
-            <span class="spinner" aria-hidden="true"></span>
-            <strong id="ic-progress-text">Processing image on server&hellip;</strong>
-          </div>
-          <div class="progress-bar" role="progressbar" aria-label="Processing image" aria-valuemin="0" aria-valuemax="100"><div class="progress-fill"></div></div>
-        </div>
-      </div>
+      <div id="cmp-progress" class="panel" hidden><div class="panel-body"><span class="spinner" aria-hidden="true"></span> Running both methods on the same 28&times;28 grid&hellip;</div></div>
+      <div id="cmp-error"></div>
 
-      <div id="ic-error"></div>
-
-      <div id="ic-empty" class="panel">
-        <div class="empty">
-          {{ icon('sliders') }}
-          <h3>Select a sample or upload an image</h3>
-          <p>Choose one of the sample photographs above or drop any raster image (JPG, PNG, WebP, AVIF, GIF, BMP, TIFF, ICO, PPM, TGA, QOI, JPEG&nbsp;2000, etc.) on the left, adjust the rank or principal components, and click <strong>Process Image</strong>.</p>
-        </div>
-      </div>
-
-      <div id="ic-output" class="stack" hidden>
-        <div id="ic-resultbar"></div>
-        <div id="ic-warnings"></div>
-
-        <section class="panel" aria-label="Visual comparison">
-          <div class="panel-head">
-            <div>
-              <h2 id="ic-view-title">Visual comparison</h2>
-              <span class="sub mono" id="ic-equation"></span>
-            </div>
-            <div class="btn-row">
-              <button type="button" class="btn btn-sm btn-primary" id="ic-dl-png">{{ icon('download') }}Reconstructed PNG</button>
-              <button type="button" class="btn btn-sm" id="ic-dl-npz">{{ icon('download') }}Compressed .npz</button>
-            </div>
-          </div>
-
-          <div class="tabs" role="tablist" aria-label="Comparison view mode" id="ic-view-tabs">
-            <button class="tab" role="tab" id="tab-ic-side" aria-controls="pane-ic-side" aria-selected="true" type="button">Side by side</button>
-            <button class="tab" role="tab" id="tab-ic-slider" aria-controls="pane-ic-slider" aria-selected="false" type="button" tabindex="-1">Before / After slider</button>
-            <button class="tab" role="tab" id="tab-ic-zoom" aria-controls="pane-ic-zoom" aria-selected="false" type="button" tabindex="-1">Magnify &amp; zoom</button>
-          </div>
-
-          <div class="tabpanel panel-body" id="pane-ic-side" role="tabpanel" aria-labelledby="tab-ic-side">
-            <div class="studio-compare-grid" id="ic-side-grid">
-              <figure class="studio-fig">
-                <div class="studio-img-frame"><img id="ic-img-orig" alt="Original processed image"></div>
-                <figcaption><strong>Original</strong><span id="ic-cap-orig"></span></figcaption>
-              </figure>
-              <figure class="studio-fig" id="ic-fig-model-input" hidden>
-                <div class="studio-img-frame"><img id="ic-img-model-input" class="pixelated" alt="Preprocessed 28 by 28 grayscale model input"></div>
-                <figcaption><strong>Model input (28&times;28)</strong><span id="ic-cap-input">grayscale, normalised 0&ndash;1</span></figcaption>
-              </figure>
-              <figure class="studio-fig">
-                <div class="studio-img-frame"><img id="ic-img-recon" alt="Reconstructed image"></div>
-                <figcaption><strong id="ic-cap-recon-title">Reconstructed</strong><span id="ic-cap-recon"></span></figcaption>
-              </figure>
-              <figure class="studio-fig">
-                <div class="studio-img-frame"><img id="ic-img-heat" alt="Absolute pixel reconstruction error heatmap"></div>
-                <figcaption><strong>Error heatmap</strong><span id="ic-cap-heat"></span></figcaption>
-                <div class="heatmap-legend" aria-hidden="true">
-                  <span class="mono">0</span>
-                  <div class="heatmap-ramp"></div>
-                  <span class="mono" id="ic-heat-max">0.000</span>
-                </div>
-                <div class="hint" id="ic-heat-stats"></div>
-              </figure>
-            </div>
-          </div>
-
-          <div class="tabpanel panel-body" id="pane-ic-slider" role="tabpanel" aria-labelledby="tab-ic-slider" hidden>
-            <p class="small muted" id="ic-slider-note" style="margin-bottom:var(--s3)">Drag the divider or use the slider below (keyboard arrow keys supported) to compare before and after.</p>
-            <div class="ba-wrap">
-              <div class="ba-stage" id="ic-ba-stage">
-                <img id="ic-ba-after" alt="Reconstructed image (after)">
-                <div class="ba-before-clip" id="ic-ba-clip">
-                  <img id="ic-ba-before" alt="Reference image (before)">
-                </div>
-                <div class="ba-divider" id="ic-ba-divider" aria-hidden="true"><span></span></div>
-                <span class="ba-label ba-label-l" id="ic-ba-label-l">Original</span>
-                <span class="ba-label ba-label-r" id="ic-ba-label-r">Reconstructed</span>
-              </div>
-              <div class="field" style="margin:var(--s3) 0 0">
-                <label for="ic-ba-range">Reveal split <output class="range-out" id="ic-ba-out" for="ic-ba-range">50%</output></label>
-                <input type="range" id="ic-ba-range" min="0" max="100" value="50" step="1">
-              </div>
-            </div>
-          </div>
-
-          <div class="tabpanel panel-body" id="pane-ic-zoom" role="tabpanel" aria-labelledby="tab-ic-zoom" hidden>
-            <div class="chart-toolbar" style="padding:0 0 var(--s3);border-bottom:1px solid var(--border);margin-bottom:var(--s3)">
-              <div class="seg" role="radiogroup" aria-label="Magnification level" id="ic-zoom-levels">
-                <label><input type="radio" name="ic-zoom" value="1" checked>1&times;</label>
-                <label><input type="radio" name="ic-zoom" value="2">2&times;</label>
-                <label><input type="radio" name="ic-zoom" value="4">4&times;</label>
-                <label><input type="radio" name="ic-zoom" value="8">8&times;</label>
-              </div>
-              <label class="check"><input type="checkbox" id="ic-zoom-pixelated" checked><span>Crisp pixels (nearest-neighbour)</span></label>
-            </div>
-            <div class="grid-2">
-              <div>
-                <div class="small muted" style="margin-bottom:6px"><strong id="ic-zoom-orig-label">Original</strong> (scroll to pan)</div>
-                <div class="zoom-viewport" id="ic-zoom-left"><img id="ic-zoom-orig" alt="Magnified original image"></div>
-              </div>
-              <div>
-                <div class="small muted" style="margin-bottom:6px"><strong id="ic-zoom-recon-label">Reconstructed</strong> (synchronised scroll)</div>
-                <div class="zoom-viewport" id="ic-zoom-right"><img id="ic-zoom-recon" alt="Magnified reconstructed image"></div>
-              </div>
-            </div>
+      <div id="cmp-output" class="stack" hidden>
+        <div id="cmp-warnings"></div>
+        <div id="cmp-interpretation"></div>
+        <section class="panel">
+          <div class="panel-head"><h2>Shared 28&times;28 input, reconstructions &amp; shared-scale error heatmaps</h2><span class="sub" id="cmp-scale-note"></span></div>
+          <div class="panel-body pca-svd-grid">
+            <figure class="studio-fig"><div class="studio-img-frame"><img id="cmp-img-in" class="pixelated" alt="Shared 28x28 grayscale input"></div><figcaption><strong>Shared input</strong><span>28&times;28 L</span></figcaption></figure>
+            <figure class="studio-fig"><div class="studio-img-frame"><img id="cmp-img-pca" class="pixelated" alt="PCA reconstruction"></div><figcaption><strong>Fashion PCA</strong><span id="cmp-cap-pca"></span></figcaption></figure>
+            <figure class="studio-fig"><div class="studio-img-frame"><img id="cmp-img-svd" class="pixelated" alt="SVD reconstruction"></div><figcaption><strong>Truncated SVD</strong><span id="cmp-cap-svd"></span></figcaption></figure>
+            <figure class="studio-fig"><div class="studio-img-frame"><img id="cmp-img-pca-err" class="pixelated" alt="PCA error heatmap"></div><figcaption><strong>PCA error</strong><span id="cmp-cap-pca-err"></span></figcaption></figure>
+            <figure class="studio-fig"><div class="studio-img-frame"><img id="cmp-img-svd-err" class="pixelated" alt="SVD error heatmap"></div><figcaption><strong>SVD error</strong><span id="cmp-cap-svd-err"></span></figcaption></figure>
           </div>
         </section>
 
-        <div id="ic-kpis"></div>
-
-        <div class="grid-2">
-          <section class="panel" aria-label="Quality metrics">
-            <div class="panel-head"><h2>Reconstruction quality metrics</h2><span class="sub">unclipped vs display-clipped</span></div>
-            <div id="ic-quality-table"></div>
-            <div class="panel-body small faint" id="ic-quality-note"></div>
-          </section>
-
-          <section class="panel" aria-label="Storage and compression analysis">
-            <div class="panel-head"><h2>Estimated vs actual storage</h2><span class="sub">honest byte accounting</span></div>
-            <div id="ic-storage-table"></div>
-            <div class="panel-body small faint" id="ic-storage-note"></div>
-          </section>
-        </div>
-
-        <div class="grid-2">
-          <section class="panel" id="ic-spectrum-panel" aria-label="Singular value spectrum">
-            <div class="panel-head">
-              <h2>Singular value spectrum</h2>
-              <div class="seg" role="radiogroup" aria-label="Spectrum chart mode">
-                <label><input type="radio" name="ic-spec-mode" value="energy" checked>Energy %</label>
-                <label><input type="radio" name="ic-spec-mode" value="sv">Singular values</label>
-              </div>
-            </div>
-            <div class="chart short" id="ic-chart-spectrum" role="img" aria-label="Singular value spectrum and cumulative energy"></div>
-            <div class="chart-caption" id="ic-chart-spectrum-caption"></div>
-          </section>
-
-          <section class="panel" aria-label="Storage size comparison chart">
-            <div class="panel-head"><h2>Size comparison (KB)</h2><span class="sub">encoded files vs matrix representation</span></div>
-            <div class="chart short" id="ic-chart-storage" role="img" aria-label="Bar chart comparing file sizes and low-rank representation size"></div>
-            <div class="chart-caption" id="ic-chart-storage-caption"></div>
-          </section>
-        </div>
-
-        <section class="panel" aria-label="Technical notes and caveats">
-          <div class="panel-head"><h2>Notes &amp; methodology</h2></div>
-          <div class="panel-body"><ul class="list-tight small muted" id="ic-notes"></ul></div>
+        <section class="panel">
+          <div class="panel-head"><h2>Selected settings &amp; storage overhead</h2></div>
+          <div id="cmp-summary-table"></div>
         </section>
 
-        <div id="ic-exports"></div>
+        <section class="panel">
+          <div class="panel-head"><h2>Matched storage-budget sweep</h2><span class="sub">SVD r&times;57 scalars vs closest PCA k = min(200, r&times;57)</span></div>
+          <div id="cmp-budget-table"></div>
+        </section>
       </div>
     </div>
   </div>
+
+  <!-- TAB 4: Target File Size Compression -->
+  <div id="pane-mode-target" role="tabpanel" aria-labelledby="tab-mode-target" hidden>
+    <div class="stack">
+      <div class="notice info" role="note">
+        {{ icon('info') }}
+        <p>Lossy codec search (<strong>JPEG / WebP</strong>), distinct from mathematical SVD. Bounded binary search over quality [5, 95].</p>
+      </div>
+      <section class="panel">
+        <div class="panel-head"><h2>Target file-size settings</h2><button type="button" class="btn btn-primary btn-sm" id="tgt-run-btn">{{ icon('play') }}Compress to Target Size</button></div>
+        <div class="panel-body stack" style="gap:var(--s3)">
+          <div class="grid-3" style="align-items:end">
+            <div class="field" style="margin:0">
+              <span class="label">Target presets</span>
+              <div class="target-presets" id="tgt-presets">
+                <button type="button" class="kbtn" data-kb="50">50 KB</button>
+                <button type="button" class="kbtn" data-kb="100" aria-pressed="true">100 KB</button>
+                <button type="button" class="kbtn" data-kb="200">200 KB</button>
+                <button type="button" class="kbtn" data-kb="500">500 KB</button>
+                <button type="button" class="kbtn" data-kb="1024">1 MB</button>
+              </div>
+            </div>
+            <div class="field" style="margin:0">
+              <label for="tgt-kb">Custom target (KB)</label>
+              <input id="tgt-kb" type="number" min="5" max="10240" step="1" value="100" inputmode="numeric">
+            </div>
+            <div class="field" style="margin:0">
+              <label for="tgt-fmt">Output format</label>
+              <select id="tgt-fmt">
+                <option value="jpeg" selected>JPEG (.jpg)</option>
+                <option value="webp">WebP (.webp)</option>
+              </select>
+            </div>
+          </div>
+          <label class="check">
+            <input type="checkbox" id="tgt-allow-resize">
+            <span><strong>Allow proportional resolution reduction</strong> if quality search alone cannot reach the target (aspect ratio preserved; minimum side 32 px).</span>
+          </label>
+        </div>
+      </section>
+
+      <div id="tgt-progress" class="panel" hidden><div class="panel-body"><span class="spinner" aria-hidden="true"></span> Running bounded quality search&hellip;</div></div>
+      <div id="tgt-error"></div>
+
+      <div id="tgt-output" class="stack" hidden>
+        <div id="tgt-warnings"></div>
+        <div id="tgt-interpretation"></div>
+        <div id="tgt-kpis"></div>
+        <section class="panel">
+          <div class="panel-head">
+            <h2 id="tgt-title">Compressed output</h2>
+            <button type="button" class="btn btn-sm btn-primary" id="tgt-dl-btn">{{ icon('download') }}Download Output</button>
+          </div>
+          <div class="panel-body util-preview-grid">
+            <figure><img id="tgt-img-preview" alt="Compressed output preview"><figcaption class="small muted" id="tgt-cap" style="margin-top:6px"></figcaption></figure>
+            <div>
+              <div id="tgt-metrics-table"></div>
+              <p class="small faint" id="tgt-metrics-note" style="margin-top:8px"></p>
+            </div>
+          </div>
+        </section>
+        <div id="tgt-exports"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TAB 5: Lightweight Image Utilities -->
+  <div id="pane-mode-util" role="tabpanel" aria-labelledby="tab-mode-util" hidden>
+    <div class="stack">
+      <section class="panel">
+        <div class="panel-head">
+          <div><h2>Lightweight image utilities</h2><span class="sub">Convert formats, grayscale, resize, EXIF auto-orient &amp; strip metadata</span></div>
+          <button type="button" class="btn btn-primary btn-sm" id="util-run-btn">{{ icon('play') }}Apply Utility</button>
+        </div>
+        <div class="panel-body stack" style="gap:var(--s3)">
+          <div class="grid-3" style="align-items:end">
+            <div class="field" style="margin:0">
+              <label for="util-fmt">Output format</label>
+              <select id="util-fmt">
+                <option value="png" selected>PNG (.png, lossless, keeps alpha)</option>
+                <option value="jpeg">JPEG (.jpg, alpha flattened white)</option>
+                <option value="webp">WebP (.webp, keeps alpha)</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0">
+              <label for="util-quality">Quality (JPEG / WebP) <output class="range-out" id="util-q-out" for="util-quality">88</output></label>
+              <input type="range" id="util-quality" min="10" max="100" value="88">
+            </div>
+            <div class="field" style="margin:0">
+              <label class="check"><input type="checkbox" id="util-gray"><span>Convert RGB &rarr; Grayscale (L)</span></label>
+            </div>
+          </div>
+          <div class="grid-3" style="align-items:end">
+            <div class="field" style="margin:0">
+              <label for="util-resize-mode">Resize mode</label>
+              <select id="util-resize-mode">
+                <option value="none" selected>Keep original size</option>
+                <option value="dimensions">By dimensions (px)</option>
+                <option value="percent">By percentage (%)</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0" id="util-dim-fields" hidden>
+              <label for="util-w">Width / Height (px)</label>
+              <div style="display:flex;gap:6px">
+                <input id="util-w" type="number" min="16" max="4096" placeholder="W" aria-label="Target width">
+                <input id="util-h" type="number" min="16" max="4096" placeholder="H" aria-label="Target height">
+              </div>
+            </div>
+            <div class="field" style="margin:0" id="util-pct-field" hidden>
+              <label for="util-pct">Scale percent (%)</label>
+              <input id="util-pct" type="number" min="5" max="200" value="50">
+            </div>
+            <label class="check" id="util-aspect-wrap" hidden><input type="checkbox" id="util-aspect" checked><span>Maintain aspect ratio</span></label>
+          </div>
+        </div>
+      </section>
+
+      <div id="util-progress" class="panel" hidden><div class="panel-body"><span class="spinner" aria-hidden="true"></span> Processing image utility&hellip;</div></div>
+      <div id="util-error"></div>
+
+      <div id="util-output" class="stack" hidden>
+        <div id="util-warnings"></div>
+        <section class="panel">
+          <div class="panel-head">
+            <h2 id="util-title">Converted output</h2>
+            <button type="button" class="btn btn-sm btn-primary" id="util-dl-btn">{{ icon('download') }}Download Converted File</button>
+          </div>
+          <div class="panel-body util-preview-grid">
+            <figure><img id="util-img-preview" alt="Converted image preview"><figcaption class="small muted" id="util-cap" style="margin-top:6px"></figcaption></figure>
+            <div>
+              <div id="util-table"></div>
+              <ul class="list-tight small muted" id="util-notes" style="margin-top:8px"></ul>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- Local Experiment History (metadata only) -->
+  <div id="ic-history"></div>
 </div>
 {% endblock %}
 {% block scripts %}<script type="module" src="{{ url_for('static', filename='js/image_compression.js', v=app_version) }}"></script>{% endblock %}

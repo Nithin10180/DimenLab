@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 BASE_DIR = Path(__file__).resolve().parent
-APP_VERSION = "1.1.1"
+APP_VERSION = "2.0.0"
 
 # Per-profile defaults. Keys map 1:1 to Config fields / DIMENLAB_<KEY> env vars.
 # scikit-learn's TSNE spends its first 250 iterations on early exaggeration; with max_iter <= 250 the real
@@ -42,9 +42,11 @@ PROFILES: dict[str, dict[str, Any]] = {
         "max_upload_features": 1000,
         "max_image_upload_bytes": 4 * 1024 * 1024,
         "max_image_dimension": 512,
-        "max_image_pixels": 20_000_000,
-        "max_image_raw_dim": 8192,
+        "max_image_pixels": 9_000_000,
+        "max_image_raw_dim": 6000,
         "max_svd_rank": 512,
+        "max_gallery_ranks": 8,
+        "max_gallery_preview_dim": 220,
         "cpu_threads": 1,
         "cache_max_entries": 16,
         "rate_limit_per_minute": 30,
@@ -67,6 +69,8 @@ PROFILES: dict[str, dict[str, Any]] = {
         "max_image_pixels": 40_000_000,
         "max_image_raw_dim": 16384,
         "max_svd_rank": 1024,
+        "max_gallery_ranks": 8,
+        "max_gallery_preview_dim": 260,
         "cpu_threads": 2,
         "cache_max_entries": 32,
         "rate_limit_per_minute": 120,
@@ -125,6 +129,8 @@ class Config:
     max_image_pixels: int
     max_image_raw_dim: int
     max_svd_rank: int
+    max_gallery_ranks: int
+    max_gallery_preview_dim: int
     cpu_threads: int
     cache_max_entries: int
     rate_limit_per_minute: int
@@ -170,6 +176,8 @@ class Config:
             "max_image_dimension": self.max_image_dimension,
             "max_image_pixels": self.max_image_pixels,
             "max_svd_rank": self.max_svd_rank,
+            "max_gallery_ranks": self.max_gallery_ranks,
+            "max_gallery_preview_dim": self.max_gallery_preview_dim,
         }
 
     @classmethod
@@ -204,6 +212,8 @@ class Config:
             max_image_pixels=_env_int("max_image_pixels", base["max_image_pixels"], minimum=1024),
             max_image_raw_dim=_env_int("max_image_raw_dim", base["max_image_raw_dim"], minimum=64),
             max_svd_rank=_env_int("max_svd_rank", base["max_svd_rank"], minimum=1),
+            max_gallery_ranks=_env_int("max_gallery_ranks", base["max_gallery_ranks"], minimum=2),
+            max_gallery_preview_dim=_env_int("max_gallery_preview_dim", base["max_gallery_preview_dim"], minimum=64),
             cpu_threads=_env_int("cpu_threads", base["cpu_threads"]),
             cache_max_entries=_env_int("cache_max_entries", base["cache_max_entries"]),
             rate_limit_per_minute=_env_int("rate_limit_per_minute", base["rate_limit_per_minute"]),

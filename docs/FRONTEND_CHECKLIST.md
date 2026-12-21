@@ -73,3 +73,18 @@ DimenLab ships no screenshots on purpose. If you add some, take them from your o
 | # | Check | Status |
 |---|---|---|
 | 28 | At 390 px the menu button opens the sidebar, Escape closes it and returns focus to the button. | Checked (headless) on About: opens and closes. Focus return not checked. |
+
+## v2.0.0 Browser Verification (2026-12-20, headless Chromium)
+
+Verified live against `http://127.0.0.1:5055` with **0 console errors** and **0 failed HTTP requests** (status >= 400):
+
+- **Dashboard (`/`)**: Hero scatter chart rendered, `"Try Sample Image"` CTA links cleanly to `/image-compression`, dark/light theme toggle verified.
+- **Image Compression Studio (`/image-compression`)**:
+  - Tab 1 (SVD & PCA Studio): Automatic Rank Advisor (`Balanced` 95% → `k=6`, 95.77% energy), deterministic Result Interpretation + expandable Technical/interview explanation, KPIs, quality & storage tables, spectrum/storage Plotly charts, and metadata-only Local Experiment History entry.
+  - Tab 2 (Multi-Rank Gallery): Single SVD (394 ms) generated 8 rank cards (`5, 10, 20, 50, 100, 150, 200, 384`), synchronized slider, and all 5 Plotly charts.
+  - Tab 3 (PCA vs SVD 28×28): 5-panel grid, shared error-scale heatmaps, storage overhead table, and matched-budget sweep table.
+  - Tab 4 (Target File Size): `50 KB` WebP achieved `48.2 KB` (`q=94`, 9 checks), preview and interpretation rendered.
+  - Tab 5 (Image Utilities): JPEG + Grayscale + `50%` resize → exact `256×192` `L`, metadata stripped (`12.3 KB`, `-71.8%`).
+- **PCA Lab (`/pca`)**: Live 2,000-sample Fashion-MNIST run rendered 5 Plotly charts + deterministic Result Interpretation card (`93.10%` variance, held-out gap `+0.001345`).
+- **Learn (`/learn`)**: Rotated PC1/PC2 PCA explorer toggled cleanly; 6×6 SVD demo stepped `k=1 → 2 → 3` (`MSE 0.03405 → 0.00422 → 0.00006`). **Bug caught & fixed:** the three 6×6 matrices initially overlapped inside `.prose` (`74ch`); switched to fluid `auto-fit` grid (`12 px` clean gap verified via bounding boxes).
+- **Responsive horizontal overflow (`/image-compression`, dark & light, sidebar closed, 5 history rows present)**: **Bug caught & fixed:** `history.js` used `table-wrap` instead of `tablewrap`, causing `535 px` width at `320–390 px`. After fix, `scrollDeltaX = 0` at **`320, 375, 390, 720 (200% zoom equivalent), 768, 1024, 1366, 1440, 1920 px`** in both dark and light themes.

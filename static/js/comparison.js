@@ -2,6 +2,7 @@ import { $, $$, clear, config, exportBar, fmt, h, kpiStrip, resultBar, table } f
 import { bar, classColor, classSymbol, resizeAll, scatter } from "./charts.js";
 import { Inspector } from "./inspector.js";
 import { Lab } from "./lab.js";
+import { renderInterpretation } from "./history.js";
 
 const NAMES = { pca: "PCA", tsne: "t-SNE", umap: "UMAP" };
 const state = { result: null, hidden: new Set(), inspector: new Inspector($("#cmp-inspector")) };
@@ -66,6 +67,7 @@ function render(r, meta) {
   state.result = r;
   state.hidden = new Set();
   resultBar($("#resultbar"), r, meta);
+  renderInterpretation($("#interpretation"), r.interpretation);
   const s = r.shared, order = r.method_order;
   kpiStrip($("#kpis"), [
     { label: "Samples (identical for every method)", value: fmt.int(s.samples), note: `of ${fmt.int(r.dataset.rows_available)} rows available` },

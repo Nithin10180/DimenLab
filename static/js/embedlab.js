@@ -4,6 +4,7 @@ import { $, h, clear, config, exportBar, fmt, kpiStrip, kvList, resultBar, toast
 import { Lab, datasetInfo } from "./lab.js";
 import { ScatterPanel } from "./scatterpanel.js";
 import { naKpis, paramRows, scatterArgs } from "./results.js";
+import { addHistory, renderInterpretation } from "./history.js";
 
 export function initEmbeddingLab({ endpoint, demoId, defaults, label, kpis, caption, extraCheck, onFormReady }) {
   const panel = new ScatterPanel($("#scatter"));
@@ -12,6 +13,18 @@ export function initEmbeddingLab({ endpoint, demoId, defaults, label, kpis, capt
   function render(r, meta) {
     state.result = r;
     resultBar($("#resultbar"), r, meta);
+    renderInterpretation($("#interpretation"), r.interpretation);
+    if (r.mode !== "precomputed") {
+      addHistory({
+        algorithm: r.algorithm,
+        label: `${label} ${r.dataset.id} (${r.dimensions.output}D)`,
+        input_dims: `${r.metrics.samples_processed}×${r.dimensions.original}`,
+        output_dims: `${r.metrics.samples_processed}×${r.dimensions.output}`,
+        params: { seed: r.params?.seed, perplexity: r.params?.perplexity, n_neighbors: r.params?.n_neighbors, min_dist: r.params?.min_dist },
+        metrics: { trustworthiness: r.metrics?.trustworthiness, kl: r.metrics?.kl_divergence ?? null },
+        duration_s: r.timing?.total_seconds,
+      });
+    }
     kpiStrip($("#kpis"), kpis(r));
     const na = naKpis(r);
     $("#na-panel").hidden = !na;

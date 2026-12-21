@@ -1,85 +1,70 @@
-<div align="center">
+# DimenLab — Interactive Dimensionality Reduction & Image Compression Studio
 
-# DimenLab
-
-**Interactive Dimensionality Reduction, Image Compression & Visualization Studio**
-
-*Explore High-Dimensional Data. Visualize the Invisible.*
-
+[![CI Tests](https://github.com/Nithin10180/DimenLab/actions/workflows/tests.yml/badge.svg)](https://github.com/Nithin10180/DimenLab/actions/workflows/tests.yml)
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
-![Flask 3.1](https://img.shields.io/badge/Flask-3.1.3-000000?logo=flask&logoColor=white)
-![scikit-learn 1.9](https://img.shields.io/badge/scikit--learn-1.9.1-F7931E?logo=scikitlearn&logoColor=white)
-![NumPy 2.5](https://img.shields.io/badge/NumPy-2.5.5-013243?logo=numpy&logoColor=white)
-![Pillow 13](https://img.shields.io/badge/Pillow-13.0.0-4B8BBE)
-![Tests 251 passed](https://img.shields.io/badge/pytest-251%20passed%20%7C%201%20skipped-2ea44f)
-![License MIT](https://img.shields.io/badge/License-MIT-blue)
+![Flask 3.1](https://img.shields.io/badge/Flask-3.1-000000?logo=flask&logoColor=white)
+![License: MIT](https://img.shields.io/badge/Version-v2.0.0-22d3ee)
 
-</div>
+**DimenLab** is an interactive machine learning laboratory and portfolio web application for exploring **PCA**, **t-SNE**, optional **UMAP**, **Truncated SVD**, and **lossy codec compression** — built with pure Python, Flask, NumPy, SciPy, scikit-learn, Pillow, vanilla ES-module JavaScript, and self-hosted Plotly.js.
 
----
+No React, no Next.js, no database, no paid APIs, no external AI calls, and no CDN dependencies.
 
-DimenLab is a full-stack Python & Flask web application for exploring what dimensionality reduction and low-rank approximation actually do to data and images. It runs real **scikit-learn** PCA, t-SNE, and (optionally) UMAP alongside exact **NumPy** per-channel truncated SVD for live image compression — reporting each method's own mathematically honest metrics instead of forcing every algorithm onto one fake scoreboard.
-
-Built with **Python, Flask, NumPy, Pandas, SciPy, scikit-learn, Pillow, HTML, CSS, vanilla ES modules, and vendored Plotly.js** — no React, no build step, no paid APIs, no database, and no external CDN dependencies.
-
-> **Origin:** DimenLab extends an academic project (*Dimensionality Reduction for Visualization* — Fashion-MNIST, 784 pixel features, PCA 784 → 120 components, reconstruction MSE, and a t-SNE map of the 10 classes). The web studio, seven additional datasets, custom CSV pipeline, Image Compression Studio (SVD + Fashion-MNIST PCA), full-component PCA exports, optional UMAP, automated tests, and deployment configuration were built on top of that core.
+> **Honest status note:** Every metric, benchmark, and screenshot in this repository was genuinely computed and captured locally. DimenLab is **deployment-ready for Render** (`render.yaml` + `gunicorn.conf.py` + `Dockerfile`), though a live public Render URL has **not** yet been published or verified.
 
 ---
 
-## Highlights
+## Screenshots
 
-- **11 interactive pages** with dark & light themes, responsive desktop/mobile navigation, keyboard accessibility, and strict Content-Security-Policy (`script-src 'self'`).
-- **Live Image Compression Studio (`/image-compression`)** with two clearly separated methods:
-  - **General-Purpose Truncated SVD (`A ≈ Uₖ Σₖ Vₖᵀ`)**: works on any photograph (RGB or grayscale) across 22+ safe raster formats (`JPG`, `JPEG`, `JFIF`, `MPO`, `PNG`, `APNG`, `WebP`, `AVIF`, `GIF`, `BMP`, `TIFF`, `ICO`, `PPM`/`PGM`/`PBM`/`PFM`, `TGA`, `PCX`, `QOI`, `JPEG 2000`, `DDS`, `SGI`, `XBM`, `XPM`, `ICNS`, `PSD`; optional `HEIC`/`HEIF` via `pillow-heif`).
-  - **Fashion-MNIST PCA Reconstruction**: reuses the fitted 200-component Fashion-MNIST PCA model (`28 × 28` grayscale), displays original, preprocessed model input, reconstruction, and error heatmap separately, and never falsely classifies uploaded photos.
-- **Honest scientific metrics**: unclipped reconstruction MSE/RMSE (in original feature units), zero-error-safe PSNR (`∞ dB (exact match)` — never invalid JSON), Gaussian-window SSIM (Wang et al., 2004), singular-value energy, separate display-clipped `[0, 1]` comparisons, and explicit distinction between mathematical scalar reduction (`k(H + W + 1)C` vs `HWC`) and actual encoded file sizes.
-- **Streaming full-component PCA export (`POST /api/export/pca_full_csv`)**: download all `K` transformed components (e.g., all 120 `PC1..PC120` columns — not just the 2D/3D scatter coordinates), preserving row IDs and labels with OWASP formula-injection protection.
-- **Production-minded safeguards**: in-memory-only uploads (never saved, cached, or logged — including clamping Pillow's `PIL` logger so EXIF tags are never emitted at DEBUG level), metadata-stripped PNG output (`IHDR`, `IDAT`, `IEND` only), decompression-bomb checks before decode, `ComputeSlot` single-job guard (HTTP 503 when busy), per-client rate limiting (HTTP 429), and bounded resource profiles (`render` and `local`).
+Captured directly from a running local DimenLab v2.0.0 server:
 
----
+![Image Compression Studio in Clean Light Editorial theme](docs/screenshots/studio_editorial_light.png)
 
-## Live Image Compression Studio Samples
-
-Five small, metadata-free original/procedural sample images (**246 KB total**) are bundled in `static/assets/samples/` so visitors can experiment immediately without uploading a file (credits in [DATASET_CREDITS.md](DATASET_CREDITS.md)):
-
-| Clothing (SVD & Fashion PCA) | Animal (SVD) | Building (SVD) | Nature (SVD) | Grayscale (SVD) |
-| :---: | :---: | :---: | :---: | :---: |
-| <img src="static/assets/samples/sneaker.jpg" width="140" alt="Studio sneaker sample"> | <img src="static/assets/samples/cat.jpg" width="140" alt="Tabby cat sample"> | <img src="static/assets/samples/architecture.jpg" width="140" alt="Museum facade sample"> | <img src="static/assets/samples/alpine_lake.jpg" width="140" alt="Alpine lake sample"> | <img src="static/assets/samples/grayscale_target.png" width="140" alt="Grayscale calibration chart sample"> |
-| `sneaker.jpg` (512×512 RGB) | `cat.jpg` (512×384 RGB) | `architecture.jpg` (512×384 RGB) | `alpine_lake.jpg` (512×384 RGB) | `grayscale_target.png` (512×512 L) |
-
-Studio features include drag-and-drop & browse upload, immediate pre-processing resize notice **before** processing when exceeding limits, rank slider + numeric input + Low/Medium/High/Full presets (processing runs only on button click), Side-by-side / interactive Before–After slider / synchronized 1×–8× Magnify & Zoom views, pixel error heatmap with color legend, Plotly singular-value spectrum & cumulative energy chart, storage comparison bar chart, and downloads (**Reconstructed PNG**, **Compressed `.npz`**, **Experiment report JSON**, **Metrics JSON/CSV**, and **Printable report**).
+| Interactive 6×6 SVD Reconstruction Demo (`/learn`) | Full-Component PCA CSV Export (`/pca`) |
+|---|---|
+| ![Step-by-step 6x6 SVD matrix reconstruction demo on /learn](docs/screenshots/learn_svd_demo.png) | ![PCA laboratory live result and 120-PC streaming CSV export](docs/screenshots/pca_full_export.png) |
 
 ---
 
-## Pages
+## Problem Statement
 
-| Page | Route | Description |
-|---|---|---|
-| **Dashboard** | `/` | Precomputed Fashion-MNIST PCA & t-SNE demo, dataset facts, funnel summary, and quick links into every lab. |
-| **Dataset Explorer** | `/datasets` | Overview, class balance, preview table, sample/mean images, summary stats, histograms, and correlation heatmaps. |
-| **PCA Laboratory** | `/pca` | Interactive components, scaling, sample size, solver transparency (`svd_solver_used`), scree/variance/MSE curves, eigen-images/loadings, 2D/3D scatter, and full-component CSV export. |
-| **t-SNE Laboratory** | `/tsne` | Perplexity, learning rate, iterations (`max_iter >= 300` floor), optional PCA pre-reduction, KL divergence, trustworthiness, and clickable point inspector. |
-| **UMAP Laboratory** | `/umap` | Optional (`requirements-optional.txt`); displays clear install guidance when `umap-learn` is not installed. |
-| **Algorithm Comparison** | `/comparison` | PCA vs t-SNE (vs UMAP) on the **exact same sample, preprocessing, seed, and output dimensions**, showing `N/A` where metrics do not apply. |
-| **Image Reconstruction** | `/reconstruction` | Built-in Fashion-MNIST PCA reconstruction explorer with progressive gallery and in-sample vs held-out MSE curves. |
-| **Image Compression Studio** | `/image-compression` | Custom image upload & 5 sample images with general-purpose truncated SVD and Fashion-MNIST PCA reconstruction. |
-| **Custom Dataset** | `/custom` | Upload a CSV, select label/ID/feature columns, run PCA, t-SNE, or UMAP in memory, and export results safely. |
-| **Learn** | `/learn` | Theory, mathematical equations, two interactive simulated demos, and live source snippets extracted via `inspect`. |
-| **About** | `/about` | Project scope, credits, privacy policy, color-vision accessibility notes, and known limitations. |
+Dimensionality reduction is easy to run blindly and easy to misinterpret:
+
+- Teams plot 2D **t-SNE** embeddings and read cluster gaps or areas as true distances.
+- Notebooks clip reconstructed pixel values to `[0, 1]` before computing MSE, silently hiding real reconstruction error.
+- Tutorials equate rank-`k` **SVD** matrix factorization with actual JPEG/WebP **file-size compression** (even when lossless PNG output is larger than the uploaded JPEG).
+- Web upload endpoints claim "in-memory only" while Werkzeug quietly spools uploads above **500 KB** to disk temporary files.
+
+**DimenLab v2.0.0** solves these directly through transparent math, honest metric accounting, strict privacy engineering, and interactive visual explanations.
 
 ---
 
-## Built-in Datasets
+## What's New in v2.0.0
 
-| Dataset | Rows used | Features | Notes |
-|---|---:|---:|---|
-| **Fashion-MNIST** | 7,000 | 784 | Stratified bundled sample: 5,000 train (`fit` PCA) + 2,000 test (`heldout`). Official full dataset is 70,000 images (never overstated). |
-| **scikit-learn Digits** | 1,797 | 64 | 8 × 8 grayscale handwritten digits, pixel range 0–16. |
-| **Iris / Wine / Breast Cancer** | 150 / 178 / 569 | 4 / 13 / 30 | Classic tabular datasets (standardized by default). |
-| **Swiss Roll / S-Curve / Blobs** | 1,500 / 1,500 / 1,000 | 3 / 3 / 10 | Deterministic synthetic manifolds and clusters (`seed=42`). |
-| **Custom CSV** | up to 2,000 (`render`) | up to 1,000 | Processed in memory and discarded (20,000 rows on `local`). |
+- **Intelligent Automatic Rank Advisor** — Four modes (`Manual`, `Max Compression`, `Balanced`, `Max Quality`) across energy targets `80%, 85%, 90%, 95%, 97%, 99%, 99.5%`, using exact cumulative squared singular-value energy with explicit RGB aggregation formulas and zero/constant matrix handling.
+- **Multi-Rank SVD Comparison Gallery** — Computes thin SVD **once** per image and reuses `(U, Σ, Vᵀ)` across valid ranks (`5, 10, 20, 50, 100, 150, 200, full`). Includes per-card MSE/RMSE/PSNR/SSIM/energy/storage, synchronized comparison slider + zoom, and **5 interactive Plotly charts**.
+- **Fair PCA vs SVD Comparison (28×28 grayscale)** — Runs Fashion-MNIST PCA and per-image truncated SVD on identical `28×28` pixels, uses a shared error-heatmap color scale, exposes PCA's `615.6 KB` shared model overhead vs SVD's `0 B`, and shows a **matched-storage-budget sweep** (`r×57` SVD scalars vs `k` PCA latent floats).
+- **Target File Size Compression (Codec Mode)** — Bounded binary search over encoder quality `[5, 95]` for downloadable **JPEG** and **WebP** targets (`50 KB`, `100 KB`, `200 KB`, `500 KB`, `1 MB`, or custom), with **explicit user consent** before proportional downscaling and honest reporting when a target cannot be met.
+- **Lightweight Image Utilities** — Format conversion (`PNG`, `JPEG`, `WebP`), RGB → grayscale, resize by dimensions or percentage (aspect ratio preserved), transparent PNG → JPEG white background flattening, EXIF orientation correction, and full metadata stripping.
+- **Deterministic Result Interpretation** — Rule-based Python interpreter attached to SVD, Fashion PCA, Target File Size, PCA, t-SNE, UMAP, and Algorithm Comparison results, with beginner-friendly takeaways plus an expandable **Technical / interview explanation**.
+- **Interactive Mathematical Learning (`/learn`)** — Live 2D PCA explorer (3 datasets, real `2×2` covariance matrix, eigenvalues, eigenvectors, rotated PC1/PC2 view, reconstruction MSE) and a step-by-step **6×6 SVD matrix reconstruction demo** using pure-JS Jacobi eigendecomposition.
+- **Metadata-Only Browser History (`localStorage`)** — Stores up to 25 scalar experiment summaries locally (never images, filenames, CSV contents, or personal data) with compare (up to 4 runs), restore params, delete, clear all, and JSON / formula-safe CSV exports.
+- **Upgraded Printable PDF Report** — DimenLab branding, deterministic interpretation, technical explanation, methodology, limitations, and strictly validated bounded raster previews.
+- **True Zero-Disk-Spool Privacy (`InMemoryRequest`)** — Fixes Werkzeug's silent 500 KB `SpooledTemporaryFile` disk spill by forcing bounded multipart uploads into `io.BytesIO()`. Verified by automated test on >550 KB PNG and CSV uploads.
+- **Memory-Safe `float32` Path & 4K Limit Tuning** — Uses `float64` thin SVD up to 512 px and `float32` above 512 px (**2.3× faster** at `1024×1024` RGB); `render` profile tuned to `9 MP` / `6000 px` raw decode cap for safe headroom under 512 MB RAM.
 
-See [DATASET_CREDITS.md](DATASET_CREDITS.md) for full provenance and licences. Fashion-MNIST is MIT-licensed, Copyright © 2017 Zalando SE.
+---
+
+## Core Modules & Features
+
+- **Dashboard** — Precomputed Fashion-MNIST PCA/t-SNE hero plot, official vs bundled dataset transparency, and direct **Try Sample Image** CTA.
+- **Image Compression Studio (`/image-compression`)** — 5-tab live studio supporting 22+ safe raster formats (`JPG`, `JPEG`, `PNG`, `WebP`, `AVIF`, `GIF`, `BMP`, `TIFF`, `ICO`, `PPM`, `TGA`, `PCX`, `QOI`, `JPEG 2000`, `MPO`, `DDS`, `SGI`, etc.; optional `pillow-heif` for HEIC/HEIF; clear SVG refusal) with 5 original bundled sample images (zero copyrighted third-party photos).
+- **PCA Laboratory (`/pca`)** — Explained variance, scree plot, eigenvalue/loading heatmaps or eigen-images, variance target table (90/95/99%), unclipped in-sample vs held-out MSE, and streaming **full-component PCA CSV export** (all `K` PCs, e.g. all 120 components).
+- **t-SNE Laboratory (`/tsne`)** — `max_iter >= 300` enforced to prevent scikit-learn's early-exaggeration sentinel KL bug (`1.8e308`), perplexity validation, KL divergence, and trustworthiness (`N/A` where metrics do not apply).
+- **UMAP Laboratory (`/umap`)** — Optional (`requirements-optional.txt`), cleanly lazy-loaded with clear install guidance when absent.
+- **Algorithm Comparison (`/comparison`)** — Identical sample IDs, scaling, seed, and output dimensions across PCA, t-SNE, and optional UMAP.
+- **Image Reconstruction (`/reconstruction`)** — Interactive Fashion-MNIST clothing sample explorer comparing in-sample vs held-out reconstructions.
+- **Dataset Explorer (`/datasets`) & Custom CSV (`/custom`)** — 8 built-in datasets plus in-memory CSV upload with automatic column typing and formula-safe exports.
+- **Learn (`/learn`) & About (`/about`)** — Live source-extracted code snippets, interactive math labs, credits, and honest limitations.
 
 ---
 
@@ -87,236 +72,161 @@ See [DATASET_CREDITS.md](DATASET_CREDITS.md) for full provenance and licences. F
 
 ```mermaid
 flowchart LR
-  B["Browser<br/>Vanilla ES modules + Plotly.js"] -->|JSON / multipart| R["Flask Blueprints<br/>pages, api, uploads"]
-  R --> V["Validators & Guards<br/>ComputeSlot, RateLimiter, LRU cache"]
-  V --> S["Services<br/>pca, tsne, umap, comparison,<br/>reconstruction, image_compression,<br/>preprocessing, exports, datasets"]
-  S --> M["Metrics<br/>MSE, RMSE, PSNR, SSIM,<br/>explained variance, trustworthiness, silhouette"]
-  S --> D[("Bundled Assets<br/>Fashion-MNIST sample, precomputed demos,<br/>5 original sample images")]
+  Browser["Browser (Vanilla ES Modules + Plotly.js + localStorage history)"]
+  Flask["Flask App Factory (app.py + InMemoryRequest + CSP)"]
+  Routes["Blueprints: pages.py | api.py | uploads.py"]
+  Guard["Guards: RateLimiter + ComputeSlot + BoundedCache"]
+  Services["Services: pca | tsne | umap | comparison | image_compression | image_studio_ext | interpretation | exports"]
+  Data["Bundled Assets: 7k Fashion-MNIST sample + 5 sample images + precomputed JSON"]
+
+  Browser -->|HTTPS / JSON / multipart| Flask
+  Flask --> Routes
+  Routes --> Guard
+  Guard --> Services
+  Services --> Data
 ```
 
-- Routes stay thin — all math lives in `services/`.
-- Heavy endpoints run inside `ComputeSlot` (one computation at a time, BLAS/OpenMP threads capped); concurrent heavy requests receive HTTP `503 busy`.
-- Uploaded CSVs and images are never written to disk, cached, or logged.
-- `app.js` loads once per page from `base.html` so theme switching, mobile drawer, and Escape focus handling work on every page including `/about` and `404`.
-- Plotly.js and IBM Plex fonts are vendored under `static/` (zero external CDN requests).
+---
+
+## Mathematical Methodology
+
+| Method | Equation / Mechanism | Storage / Key Metric |
+|---|---|---|
+| **Truncated SVD** | `A ≈ Uₖ Σₖ Vₖᵀ` per channel (no training data) | `k(H + W + 1)C` scalars vs `HWC`; break-even `k = ⌊HW / (H + W + 1)⌋` |
+| **Frobenius Energy Ratio** | `E(k) = (Σᵢ≤ₖ σᵢ²) / (Σᵢ≤ᵣ σᵢ²)` (summed across R, G, B for color images) | Mathematical energy ratio (not accuracy or guaranteed perceptual sharpness) |
+| **Fashion-MNIST PCA** | `z = (x − μ) Vₖᵀ`, `x̂ = z Vₖ + μ` (clothing-only basis, 784 → `k`) | `k` latent floats per image + `157,584` shared float32 model overhead (`615.6 KB`) |
+| **Error Metrics (Unclipped)** | `MSE = mean((A − Â)²)`, `RMSE = √MSE`, `PSNR = 10 log₁₀(1 / MSE)` | JSON-safe zero-error threshold (`MSE ≤ 1e-26` → `psnr_db: null`, `"∞ dB (exact match)"`) |
+| **SSIM** | Wang et al. (2004), Gaussian window `σ = 1.5` (11×11), per channel | Range `[-1, 1]`, measured unclipped on `[0, 1]` pixel range |
+| **Target File Size (Codec)** | Bounded binary search over JPEG / WebP quality `[5, 95]` | Actual encoded bytes vs target bytes (entropy/DCT/VP8 coding, distinct from SVD) |
 
 ---
 
-## Methodology & Key Concepts
+## Technology Stack
 
-| Concept | What it actually does in DimenLab |
-|---|---|
-| **PCA** | Learns shared orthogonal directions across a *dataset* of rows (`Z = (X - μ) Vₖᵀ`, `X̂ = Z Vₖ + μ`). Reports `explained_variance_ratio`, `svd_solver_used`, and unclipped MSE (in-sample vs held-out). |
-| **Truncated SVD** | Factorizes a *single* image matrix per channel directly (`A ≈ Uₖ Σₖ Vₖᵀ`), with no training set, preserving processed `H × W`. |
-| **t-SNE / UMAP** | Non-linear neighborhood embeddings for visualization. They have **no** explained variance, reconstruction MSE, or classification accuracy (`N/A`, never `0`). t-SNE enforces `max_iter >= 300` because scikit-learn skips optimization at `<= 250` and emits sentinel `KL = 1.797e308`. |
-| **Resolution vs Rank** | Resizing changes the pixel grid (`H × W`); rank-`k` truncation keeps the pixel grid fixed and discards smaller singular values. |
-| **Mathematical vs File-Size Compression** | Low-rank SVD uses `k(H + W + 1)C` scalars vs `H × W × C` pixels (smaller only below break-even rank `⌊HW / (H + W + 1)⌋`). Storing float32 factors or saving a lossless PNG can still be **larger** than a compressed JPEG/WebP upload — DimenLab labels both separately and warns when a representation expands. |
-
-**Image quality metrics (normalized `[0, 1]` pixel space, unclipped):**
-- `MSE = mean((A - Â)²)` · `RMSE = √MSE` (also shown on `0–255` scale)
-- `PSNR = 10 · log₁₀(1² / MSE)` (`∞ dB (exact match)` and JSON `null` when `MSE ≤ 1e-30`)
-- `SSIM`: Wang et al. (2004) with 11×11 Gaussian window (`σ = 1.5`, `K₁ = 0.01`, `K₂ = 0.03`), averaged across channels for RGB
+- **Backend:** Python 3.12, Flask 3.1, Gunicorn, NumPy, SciPy, scikit-learn, Pandas, Pillow 13.0.0, `threadpoolctl`
+- **Optional:** `umap-learn` (`requirements-optional.txt`), `pillow-heif` (for HEIC/HEIF)
+- **Frontend:** HTML5 (Jinja2), CSS3 (dark/light tokens, responsive `320 px`–`1920 px`), vanilla ES-module JavaScript, vendored Plotly.js & IBM Plex fonts
+- **Testing & CI:** pytest (274 passed, 1 skipped locally without `umap-learn`), GitHub Actions (`.github/workflows/tests.yml` with `workflow_dispatch`, pytest, `gunicorn --check-config`, and live Gunicorn smoke test)
 
 ---
 
-## Quick Start
+## Local Setup & Execution
 
-Requires **Python 3.12**.
-
-### Windows (PowerShell)
+### Windows PowerShell
 
 ```powershell
 git clone https://github.com/Nithin10180/DimenLab.git
 cd DimenLab
 py -3.12 -m venv .venv
-.venv\Scripts\Activate.ps1
+.\.venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt
-python -m pytest
-
-# Conservative Render-equivalent caps (512 px SVD, 2,000 PCA rows)
+python -m pytest -ra
 $env:DIMENLAB_PROFILE = "render"
-flask --app wsgi run -p 5055          # open http://127.0.0.1:5055
-
-# Larger local caps (1024 px SVD, 12,000 PCA rows, 20 MiB CSV)
-$env:DIMENLAB_PROFILE = "local"
 flask --app wsgi run -p 5055
 ```
+
+Open <http://127.0.0.1:5055>. For higher local limits (`1024 px` SVD, `12,000` PCA samples, `4M` CSV export cells), set `$env:DIMENLAB_PROFILE = "local"`.
 
 ### Linux / macOS
 
 ```bash
-git clone https://github.com/Nithin10180/DimenLab.git
-cd DimenLab
-python3.12 -m venv .venv && source .venv/bin/activate
+python3.12 -m venv .venv
+source .venv/bin/activate
 pip install -r requirements-dev.txt
-python -m pytest
-flask --app wsgi run -p 5055          # open http://127.0.0.1:5055
-```
-
-### Optional Packages
-
-```bash
-# Enables UMAP Laboratory and 3-way comparison (pulls in numba/llvmlite)
-pip install -r requirements-optional.txt
-
-# Optional: Apple HEIC/HEIF photo decoding in Image Compression Studio
-pip install pillow-heif
-```
-
-### Production-style Server (Linux)
-
-```bash
-gunicorn --config gunicorn.conf.py wsgi:app   # single gthread worker, 4 threads, binds 0.0.0.0:${PORT:-10000}
-```
-
-### Rebuilding Bundled Data (optional)
-
-Precomputed demos and the 7,000-image Fashion-MNIST sample are already committed; nothing is downloaded at runtime.
-
-```bash
-python scripts/prepare_data.py        # downloads official Fashion-MNIST (~30 MB) into data/raw/
-python scripts/precompute_demos.py    # regenerates data/precomputed/*
-python scripts/benchmark.py           # runs fresh-process benchmarks -> benchmarks/ and docs/BENCHMARKS.md
+python -m pytest -ra
+gunicorn --config gunicorn.conf.py wsgi:app
 ```
 
 ---
 
-## REST API
+## Key API Endpoints
 
-All JSON endpoints return the uniform envelope `{ "success", "data", "metadata", "warnings", "error" }`.
+All JSON responses follow `{success, data, metadata, warnings, error}`.
 
 | Method & Path | Purpose |
 |---|---|
-| `GET /api/health` | Health probe (unthrottled, no compute, includes `umap_available`, `fashion_sample_available`, `compute_busy`) |
-| `GET /api/limits` | Public profile limits used by UI controls |
-| `GET /api/datasets`, `/api/datasets/<id>/summary`, `/preview`, `/rows/<row_id>` | Dataset metadata, statistics, previews, and point inspection |
-| `GET /api/demo/<fashion_pca \| fashion_tsne \| fashion_compare \| fashion_reconstruction>` | Clearly labelled precomputed demo results |
-| `POST /api/reduce/pca`, `/tsne`, `/umap` | Live reductions (JSON for built-in datasets; `multipart/form-data` for custom CSV) |
-| `POST /api/compare` | Identical-sample side-by-side comparison |
-| `POST /api/reconstruct` | Backward-compatible Fashion-MNIST PCA reconstruction |
-| `GET /api/images/samples` | List the 5 bundled sample images |
-| `POST /api/images/compress` | Live SVD compression or Fashion-MNIST PCA reconstruction (multipart upload or JSON `sample_id`) |
-| `POST /api/images/compress/export-npz` | Download pickle-free `.npz` low-rank SVD factors or PCA latent coefficients |
-| `POST /api/upload/preview` | Inspect a CSV upload in memory (multipart) |
-| `POST /api/export/pca_full_csv` | Stream all `K` transformed PCA components (e.g., all 120 PCs) with row IDs & labels |
+| `GET /api/health` | Lightweight health probe (`200 OK`, unthrottled, no compute) |
+| `GET /api/limits` | Public profile limits powering UI sliders |
+| `GET /api/images/samples` | Lists the 5 bundled sample photographs |
+| `POST /api/images/compress` | Truncated SVD (manual or auto energy target) or Fashion-MNIST PCA |
+| `POST /api/images/compress/export-npz` | Pickle-free `.npz` archive of low-rank factors or PCA coefficients |
+| `POST /api/images/compare-ranks` | Single-SVD multi-rank gallery + 5 metric/size chart series |
+| `POST /api/images/compare-pca-svd` | Fair `28×28` PCA vs SVD comparison + matched-budget table |
+| `POST /api/images/target-size` | Bounded JPEG / WebP quality-search target file-size compression |
+| `POST /api/images/utility` | Format convert, grayscale, resize, EXIF orient & metadata strip |
+| `POST /api/reduce/pca`, `/tsne`, `/umap` | Live dimensionality reduction + deterministic `interpretation` |
+| `POST /api/compare` | Apples-to-apples multi-method comparison on identical rows & seed |
+| `POST /api/export/pca_full_csv` | Streams all `K` transformed PCA components (formula-safe CSV) |
 | `POST /api/export/<kind>` | `embedding_csv`, `variance_csv`, `config_json`, `metrics_json`, `metrics_csv`, `report` |
-
-Example API calls:
-
-```bash
-# Compress the bundled museum facade sample at rank 30
-curl -s -X POST http://127.0.0.1:5055/api/images/compress \
-  -H "Content-Type: application/json" \
-  -d '{"sample_id": "architecture", "method": "svd", "rank": 30}' | head -c 400
-
-# Stream all 120 PCA components on 200 Fashion-MNIST rows
-curl -s -X POST http://127.0.0.1:5055/api/export/pca_full_csv \
-  -H "Content-Type: application/json" \
-  -d '{"dataset": "fashion_mnist", "n_components": 120, "sample_size": 200, "variance_targets": true}' \
-  -o fashion_120pcs.csv
-```
 
 ---
 
-## Verification & Benchmarks
+## Measured Benchmarks (Summary)
 
-| Check | Result |
-|---|---|
-| Automated pytest (`python -m pytest`) | **251 passed, 1 skipped** (Python 3.12.10, Windows 11; optional UMAP skipped). Covers numerical PCA vs scikit-learn, t-SNE 300-iter floor, SVD/SSIM/PSNR/MSE correctness, 22+ raster image formats/modes, mismatched extensions, EPS/SVG/HEIC guards, Pillow EXIF log suppression, privacy (zero disk writes/logs), concurrency (`503 busy`), rate limiting (`429`), `.npz` round-trip, and streaming full-PCA CSV export. |
-| Browser QA (headless Chromium) | Verified across all 11 pages + `404` at `1440×900` and `390×844`, dark & light themes, zero horizontal overflow, mobile menu open/Escape close, oversized upload pre-resize notice (`900×675` → `512×384`), invalid `.txt` rejection, 16-bit TIFF server-decoded preview, misnamed WebP-as-JPG warning, Fashion-MNIST PCA 4-panel view, `.png`/`.npz` downloads, and full 120-PC CSV download (`2,001 × 123`). |
-| Live JS syntax check | `node --check` passed on all 20 files under `static/js/`. |
+Windows 11, Python 3.12.10, `DIMENLAB_CPU_THREADS=1`, isolated clean subprocess per workload (see [docs/BENCHMARKS.md](docs/BENCHMARKS.md) for full methodology and Linux sandbox baselines — **do not treat local numbers as Render production guarantees**):
 
-### Measured Image Compression & Export Benchmarks (Windows 11, Python 3.12.10, `DIMENLAB_CPU_THREADS=1`)
+| Workload | Profile | Time (s) | Peak RSS (MB) | Notes |
+|---|---|---:|---:|---|
+| Idle startup | `render` | — | 152.6 | After `create_app(render)` |
+| 2400×1800 JPEG → 512×384 SVD | `render` | 0.541 | 205.9 | `float64`, 1.21 MB upload |
+| 4K `3840×2160` JPEG → 100 KB target | `render` | 0.767 | 339.5 | 2.33 MB upload → 94.6 KB JPEG (`uint8`) |
+| 512×512 RGB SVD (`k=50`) | `render` | 0.778 | 222.4 | `float64`, PSNR 29.97 dB |
+| 512×512 Grayscale SVD (`k=50`) | `render` | 0.289 | 195.2 | `float64`, PSNR 31.65 dB |
+| 1024×1024 RGB SVD (`k=50`) | `local` | 3.581 | 404.8 | `float32` (**2.3× faster** than v1.1.1 `float64` 8.311 s) |
+| Multi-rank gallery (`512×384`, 8 ranks) | `render` | 1.325 | 192.6 | SVD ran **once** in 0.143 s |
+| PCA vs SVD (`28×28`) | `render` | 0.025 | 168.4 | Shared pixel grid |
+| Live PCA (`2000×784 → 120`) | `render` | 0.591 | 251.2 | Fashion-MNIST sample |
+| Full PCA CSV export (`2000×120`) | `render` | 0.687 | 191.7 | 2.30 MB streamed CSV |
+| Live t-SNE (`500×784`, 500 iter) | `render` | 0.957 | 189.1 | Barnes-Hut |
+| Concurrent busy guard | `render` | 0.021 | — | Returns HTTP `503 busy` |
 
-Fresh Python process per repeat (3 repeats each except the single `1024×1024` run). Full core algorithm benchmarks on Linux are in [docs/BENCHMARKS.md](docs/BENCHMARKS.md).
+---
 
-| Workload | Profile | Processed dims | Median s | Peak RSS MB (base) | Python peak MB | Output / quality |
-|---|---|---|---:|---:|---:|---|
-| SVD (`sneaker.jpg` resized) | `render` | 256×256 RGB, `k=30` | 0.214 | 166.7 (151.7) | 14.3 | Energy 99.39%, PSNR 38.04 dB, SSIM 0.9559 |
-| SVD (`architecture.jpg`) | `render` | 512×384 RGB, `k=50` | 0.657 | 195.6 (149.3) | 42.9 | Energy 99.50%, PSNR 28.52 dB, SSIM 0.7649 |
-| SVD (`grayscale_target.png`) | `render` | 512×512 L, `k=50` | 0.438 | 188.9 (149.2) | 37.4 | Energy 99.77%, PSNR 31.46 dB, SSIM 0.9241 |
-| SVD (`sneaker.jpg`) | `render` | 512×512 RGB, `k=50` | 0.935 | 209.0 (149.1) | 56.8 | Energy 99.16%, PSNR 36.57 dB, SSIM 0.9444 |
-| SVD (`sneaker.jpg`, 1 run) | `local` | 1024×1024 RGB, `k=50` | 8.311 | 374.3 (149.6) | 223.5 | Energy 99.34%, PSNR 37.66 dB, SSIM 0.9506 |
-| Fashion-MNIST PCA | `render` | 28×28 L, `k=50` | 0.162 | 170.7 (149.1) | 19.3 | Model var 86.50%, PSNR 26.92 dB, SSIM 0.6202 |
-| Full PCA CSV export | `render` | 2000×120 | 3.344 | 216.1 (185.7) | 23.0 | 2.25 MB streamed CSV |
+## Privacy & Security
 
-These measurements explain why the `render` profile caps processed images at **512 px** (~209 MB peak RSS vs ~374 MB at 1024 px).
+- **Zero disk spooling:** Custom `InMemoryRequest` routes multipart uploads to `io.BytesIO()` instead of Werkzeug's 500 KB `SpooledTemporaryFile`.
+- **No logging or caching of user data:** Uploaded images and CSVs are never cached; `PIL` logger is clamped to `WARNING` so raw EXIF bytes never leak into logs; API responses set `Cache-Control: no-store`.
+- **Strict validation:** File extension, magic bytes, Pillow allowlist (`_SAFE_OPEN_FORMATS`), pre-decode dimension/pixel decompression-bomb checks (`9 MP` / `6000 px` on `render`).
+- **Metadata stripping:** All output PNG/JPEG/WebP files strip EXIF, ICC profiles, comments, and text chunks.
+- **Browser hardening:** `script-src 'self'` CSP, zero inline `<script>` / `on*=` handlers, OWASP formula-injection-safe CSV exports, Jinja autoescaping, and strict data-URI allowlisting for printable reports.
 
 ---
 
 ## Deploying to Render
 
-DimenLab ships ready for a single free-tier Python web service via [render.yaml](render.yaml) and [.python-version](.python-version) (`3.12`).
-
-1. Go to **Render Dashboard → New → Blueprint** and connect `https://github.com/Nithin10180/DimenLab`.
-2. Render applies `render.yaml`:
-   - `buildCommand: pip install -r requirements.txt`
-   - `startCommand: gunicorn --config gunicorn.conf.py wsgi:app`
-   - `healthCheckPath: /api/health`
-   - `DIMENLAB_ENV=production`, `DIMENLAB_PROFILE=render`, `DIMENLAB_TRUST_PROXY=true`, `DIMENLAB_CPU_THREADS=1`, `DIMENLAB_MAX_IMAGE_DIMENSION=512`
-3. Once deployed, confirm `GET /api/health` returns `"status": "ok"` and `"fashion_sample_available": true`, then test `/image-compression` and `/pca`.
-
-See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for full configuration variables, troubleshooting, and Docker instructions (`docker build -t dimenlab . && docker run --rm -p 10000:10000 dimenlab`).
+1. Push this repository to GitHub (ensure `data/samples/`, `data/precomputed/`, `data/metadata/`, and `static/` are committed; `data/raw/` is ignored).
+2. In Render, choose **New → Blueprint** and connect the repository (`render.yaml`).
+3. Render executes:
+   - **Build command:** `pip install -r requirements.txt`
+   - **Start command:** `gunicorn --config gunicorn.conf.py wsgi:app`
+   - **Health check:** `/api/health`
+   - **Python version:** pinned to `3.12` via `.python-version`
+4. Keep **1 Gunicorn worker** (`DIMENLAB_WORKERS=1`) because `ComputeSlot`, `RateLimiter`, and `BoundedCache` live in process memory. See [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) for troubleshooting and optional UMAP/Docker notes.
 
 ---
 
-## Configuration (`DIMENLAB_*`)
+## Known Limitations
 
-All limits are environment-driven (see [.env.example](.env.example)):
-
-| Variable | `render` default | `local` default | Purpose |
-|---|---:|---:|---|
-| `DIMENLAB_PROFILE` | `render` | — | Profile selector (`render` or `local`) |
-| `DIMENLAB_MAX_PCA_SAMPLES` / `_COMPONENTS` | 2,000 / 200 | 12,000 / 784 | PCA limits |
-| `DIMENLAB_MAX_PCA_EXPORT_CELLS` | 400,000 | 4,000,000 | Streaming full-PCA CSV cap |
-| `DIMENLAB_MAX_TSNE_SAMPLES` / `_ITER` | 500 / 750 | 5,000 / 2,000 | t-SNE caps (`min_iter` floor is always 300) |
-| `DIMENLAB_MAX_UPLOAD_BYTES` / `_ROWS` / `_FEATURES` | 2 MiB / 2,000 / 1,000 | 20 MiB / 20,000 / 1,000 | Custom CSV limits |
-| `DIMENLAB_MAX_IMAGE_UPLOAD_BYTES` / `_DIMENSION` | 4 MiB / 512 px | 15 MiB / 1,024 px | Image upload & max processed side |
-| `DIMENLAB_MAX_IMAGE_PIXELS` / `_RAW_DIM` / `_SVD_RANK` | 20M / 8,192 / 512 | 40M / 16,384 / 1,024 | Decompression-bomb & SVD rank caps |
-| `DIMENLAB_CPU_THREADS` / `DIMENLAB_WORKERS` | 1 / 1 | 2 / 1 | Keep workers at 1 (in-process guard & rate limiter) |
+- Free-tier Render deployment sleeps after ~15 minutes idle (cold start takes roughly a minute).
+- Docker image (`Dockerfile`) and Linux Gunicorn startup have **not** been executed locally on this Windows host (Docker Desktop daemon and WSL were unavailable); GitHub Actions CI runs `gunicorn --check-config` and a live Linux Gunicorn smoke test on push/dispatch.
+- Uses a deterministic **7,000-image** stratified Fashion-MNIST sample (5,000 train / 2,000 test), not the full 70,000 images.
+- `umap-learn` and `pillow-heif` are optional dependencies not installed in the lightweight `render` build.
+- Browser verification was performed in automated headless Chromium (`320 px`–`1920 px`, dark/light themes, 0 console errors); physical phones, Safari/Firefox, and screen readers have not been manually tested.
 
 ---
 
-## Security & Privacy
+## Future Improvements
 
-- **Zero persistence**: uploaded CSVs and images are processed purely in memory, never written to disk, cached, or logged.
-- **Metadata & log hygiene**: output PNGs contain only `IHDR`, `IDAT`, and `IEND` chunks; Pillow's `PIL` logger is clamped to `WARNING` so raw EXIF tags cannot leak in `DEBUG` logs.
-- **Safe decoding**: strict raster allowlist passed to `Image.open(..., formats=...)`, pre-decode pixel/dimension decompression-bomb checks, magic-byte blocking for executables/archives/PDF/PostScript/SVG/HTML, and no `pickle`/`allow_pickle=True`.
-- **Web & export hardening**: `script-src 'self'` CSP, `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, Jinja autoescaping, OWASP CSV formula-injection neutralization, per-client rate limiting, and zero stack traces returned to clients.
-
----
-
-## Status & Known Limitations
-
-- **Not yet deployed** to Render; **Docker image not yet built** (Docker Desktop daemon was not running on the development host); `v1.1.1` was not re-run under Linux Gunicorn here (`v1.0.0` was previously smoke-tested under Linux Gunicorn).
-- **Optional UMAP** tests were not re-run with `umap-learn` installed in this environment.
-- **HEIC/HEIF** requires optional `pillow-heif`; vector **SVG/SVGZ** must be exported as raster before SVD.
-- **Browser checks** ran in headless Chromium; Safari, Firefox, real phones, and screen readers have not been tested.
-- **Benchmarks** are from local/sandbox hardware, not Render's 0.1-CPU free instance.
-- Full-component PCA CSV export recomputes the deterministic PCA fit server-side (bounded by `DIMENLAB_MAX_PCA_EXPORT_CELLS`) so large matrices are never echoed through JSON.
-- The 8-hue categorical palette is supplemented with diamond markers (classes 9–10), cluster labels, hover text, and filterable legends (details on `/about`).
+- Asynchronous job queue (Redis/worker) to support multiple concurrent users safely.
+- Automated Playwright end-to-end visual checks inside GitHub Actions.
+- Additional manifold metrics (continuity, local stress) and optional WebAssembly previews.
 
 ---
 
-## Resume-Ready Description
+## Author
 
-> **DimenLab — Interactive Dimensionality Reduction & Image Compression Studio** *(Python, Flask, scikit-learn, NumPy, SciPy, Pillow, Plotly.js)*
-> - Built a full-stack ML studio for PCA, t-SNE, optional UMAP, custom CSV analysis, and live image compression supporting **22+ raster image formats** via exact per-channel truncated SVD (`A ≈ UₖΣₖVₖᵀ`) alongside a precomputed 28×28 Fashion-MNIST PCA model.
-> - Engineered honest, method-appropriate evaluation: unclipped MSE/RMSE, zero-error-safe PSNR (`∞ dB`), Gaussian-window SSIM, singular-value energy curves, and separate tracking of mathematical scalar reduction vs actual encoded file size and float32 factor storage.
-> - Implemented streaming full-component PCA CSV exports (`POST /api/export/pca_full_csv`), delivering all `K` reduced features (e.g., 2,000 × 120 PCs) with OWASP formula-injection protection and bounded memory.
-> - Hardened for low-memory public hosting with in-memory-only uploads, strict raster allowlists, decompression-bomb protection, EXIF stripping and `PIL` logger clamping, CSP (`script-src 'self'`), rate limiting, and `ComputeSlot` concurrency protection; verified with **251 passing pytest tests**, headless Chromium QA, and cross-resolution benchmarking (512 px: ~209 MB RSS vs 1024 px: ~374 MB RSS).
+**Nithin Thokkala**
+- GitHub: <https://github.com/Nithin10180>
+- LinkedIn: <https://www.linkedin.com/in/nithin-thokkala>
 
----
-
-## Documentation
-
-- [AGENTS.md](AGENTS.md) — non-negotiable engineering rules and layout guide
-- [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) — Render Blueprint, env vars, troubleshooting, Docker notes
-- [docs/BENCHMARKS.md](docs/BENCHMARKS.md) — measured timings and peak RSS across datasets and image sizes
-- [docs/FRONTEND_CHECKLIST.md](docs/FRONTEND_CHECKLIST.md) — manual browser QA checklist
-- [docs/INTERVIEW_GUIDE.md](docs/INTERVIEW_GUIDE.md) — architecture walkthrough, trade-offs, and Q&A
-- [DATASET_CREDITS.md](DATASET_CREDITS.md) — dataset & sample image provenance and licences
-
-## License
-
-MIT — see [LICENSE](LICENSE). Copyright © 2026 Nithin10180.
+Dataset credits and bundled sample image provenance: [DATASET_CREDITS.md](DATASET_CREDITS.md).

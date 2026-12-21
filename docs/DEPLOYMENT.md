@@ -1,9 +1,8 @@
 # Deployment
 
-**Status, stated plainly:** DimenLab has **not been deployed** to Render or anywhere else by the author of these files. What has been run: the Flask app under
-real gunicorn with `gunicorn.conf.py` (every page and API endpoint, memory and rate limiting measured), and the test suite in a clean virtual environment built from
-`requirements-dev.txt`. The Dockerfile could **not** be built because the sandbox it was written in has no Docker daemon. The Hugging Face and AWS sections are
-outlines to check against each provider's current documentation, not instructions that were run.
+**CI smoke test (v2.0.0).** `.github/workflows/tests.yml` supports `workflow_dispatch`, runs `python -m pytest -ra -vv --tb=short`, executes `gunicorn --check-config --config gunicorn.conf.py wsgi:app`, and runs a live Linux Gunicorn smoke test probing `/api/health`, `/`, `/image-compression`, `/pca`, `/learn`, `/api/images/samples`, and `/does-not-exist` (404).
+
+**Status, stated plainly:** DimenLab has **not been deployed** to Render or anywhere else yet. On this Windows 11 host, neither Docker Desktop's daemon nor WSL was available, so the Dockerfile and Linux Gunicorn process were **not** executed locally; run or dispatch the GitHub Actions workflow after pushing to confirm Linux Gunicorn startup.
 
 ## 1. Render (primary)
 
@@ -68,7 +67,8 @@ Nothing here is a secret. None are required beyond the four in `render.yaml`.
 | `DIMENLAB_MAX_UPLOAD_BYTES` / `_ROWS` / `_FEATURES` | 2 MiB / 2000 / 1000 | Custom CSV limits. |
 | `DIMENLAB_MAX_PCA_EXPORT_CELLS` | 400000 | Max cells for streaming `POST /api/export/pca_full_csv` (4,000,000 on `local`). |
 | `DIMENLAB_MAX_IMAGE_UPLOAD_BYTES` / `_DIMENSION` | 4 MiB / 512 | Image Compression Studio upload & longest-side resize caps (15 MiB / 1024 on `local`). |
-| `DIMENLAB_MAX_IMAGE_PIXELS` / `_RAW_DIM` / `_SVD_RANK` | 20M / 8192 / 512 | Pre-decode decompression-bomb and SVD rank caps. |
+| `DIMENLAB_MAX_IMAGE_PIXELS` / `_RAW_DIM` / `_SVD_RANK` | 9M / 6000 / 512 | Pre-decode decompression-bomb and SVD rank caps (`4K` UHD safe on `render`; 40M / 16384 / 1024 on `local`). |
+| `DIMENLAB_MAX_GALLERY_RANKS` / `_PREVIEW_DIM` | 8 / 220 | Multi-rank gallery cap and bounded thumbnail size (8 / 260 on `local`). |
 | `DIMENLAB_CACHE_MAX_ENTRIES` | 16 | In-memory result cache size. |
 | `DIMENLAB_RATE_LIMIT_PER_MINUTE` | 30 | Heavy endpoints per client per minute (light endpoints have their own, higher limit). |
 | `DIMENLAB_LOG_LEVEL` | `INFO` | |

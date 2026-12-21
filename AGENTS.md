@@ -13,7 +13,7 @@ Read this before changing code. It is short on purpose; the rules at the top are
    `python scripts/precompute_demos.py`; never edit `data/precomputed/*.json` by hand.
 5. **t-SNE needs at least 300 iterations** (`config.MIN_TSNE_ITER`). scikit-learn skips its optimisation phase at 250 or fewer and returns a sentinel KL of 1.8e308.
    Use `max_iter`, not the removed `n_iter`.
-6. **Uploads are never stored, cached or logged.** Process in memory, discard. No `pickle`/`joblib.load`/`np.load(allow_pickle=True)` on anything user-controlled.
+6. **Uploads are never stored, cached or logged.** `InMemoryRequest` (`app.py`) routes multipart uploads straight into `io.BytesIO()` instead of Werkzeug's 500 KB `SpooledTemporaryFile`. Process in memory, discard. No `pickle`/`joblib.load`/`np.load(allow_pickle=True)` on anything user-controlled.
    CSV exports go through `utils.serialization.safe_csv_cell` (formula injection). Custom-upload results are never cached.
 7. **No inline scripts or event-handler attributes.** The CSP is `script-src 'self'`. Build DOM with the `h()` helper (never `innerHTML` with data);
    use `esc()` for strings handed to Plotly. No CDN: Plotly and fonts are vendored under `static/`.
@@ -39,7 +39,7 @@ python scripts/prepare_data.py                            # rebuild the bundled 
 |---|---|
 | `app.py`, `wsgi.py`, `config.py` | App factory, WSGI entry, environment-driven limits (`render` and `local` profiles) |
 | `routes/` | Thin Flask blueprints: `pages.py` (HTML), `api.py` (JSON, image compression, streaming PCA export), `uploads.py` (multipart CSV). No algorithm code here. |
-| `services/` | All computation: `datasets`, `preprocessing`, `pca_service`, `tsne_service`, `umap_service`, `comparison`, `reconstruction`, `image_compression`, `metrics`, `exports`, `demos` |
+| `services/` | All computation: `datasets`, `preprocessing`, `pca_service`, `tsne_service`, `umap_service`, `comparison`, `reconstruction`, `image_compression`, `image_studio_ext`, `interpretation`, `metrics`, `exports`, `demos` |
 | `utils/` | `errors` (typed errors), `validators`, `serialization` (JSON/CSV safety), `limits` (compute slot, rate limiter), `cache`, `image_utils`, `compression` |
 | `templates/`, `static/js`, `static/css` | Jinja2 pages, ES modules, CSS. `app.js` is the shared shell and loads on every page from `base.html`. |
 | `data/samples`, `data/precomputed`, `data/metadata` | Committed: 7,000-image Fashion-MNIST sample, offline demo results, provenance. `data/raw/` is git-ignored. |
@@ -54,4 +54,4 @@ python scripts/prepare_data.py                            # rebuild the bundled 
 - A UI change needs a look in a real browser (dark and light, 390 px and 1440 px). See `docs/FRONTEND_CHECKLIST.md`. Tests cannot see layout.
 - When a test fails, work out whether the test or the code is wrong before editing either. Two bugs in this project (the t-SNE sentinel KL and the dead theme toggle on About)
   were found by exercising behaviour, not by reading code.
-- Keep dependencies pinned in `requirements*.txt` (`Pillow==13.0.0` is core for image decoding/resizing; `PIL` logger stays clamped to `WARNING` in `app.py` so EXIF tags are never logged). UMAP stays optional and must never be imported at start-up (`tests/test_infrastructure.py` enforces this).
+- Keep dependencies pinned in `requirements*.txt` (`Pillow==13.0.0` is core for image decoding/resizing; `PIL` logger stays clamped to `WARNING` in `app.py` so EXIF tags are never logged). `render` image limits default to `9_000_000` px / `6000` raw dim (`4K` UHD safe within ~340 MB peak RSS on Windows benchmarks). UMAP stays optional and must never be imported at start-up (`tests/test_infrastructure.py` enforces this).

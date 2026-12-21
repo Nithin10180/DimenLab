@@ -4,6 +4,7 @@ import { bar, heat, lines, seriesColor } from "./charts.js";
 import { Lab, datasetInfo } from "./lab.js";
 import { ScatterPanel } from "./scatterpanel.js";
 import { pcaKpis } from "./results.js";
+import { addHistory, renderInterpretation } from "./history.js";
 
 const DEFAULTS = { dataset: "fashion_mnist", n_components: 120, sample_size: 2000, scaling: "", seed: 42, svd_solver: "auto", viz_dims: 3, variance_targets: true, drop_duplicates: false };
 const state = { result: null };
@@ -13,6 +14,18 @@ function render(r, meta) {
   state.result = r;
   const { metrics: m, dimensions: d, variance: v, timing } = r;
   resultBar($("#resultbar"), r, meta);
+  renderInterpretation($("#interpretation"), r.interpretation);
+  if (r.mode !== "precomputed") {
+    addHistory({
+      algorithm: "pca",
+      label: `PCA ${r.dataset.id} k=${d.output}`,
+      input_dims: `${r.dataset.rows_used}×${d.input_to_pca}`,
+      output_dims: `${r.dataset.rows_used}×${d.output}`,
+      params: { n_components: d.output, scaling: r.params?.scaling, solver: r.params?.svd_solver_used },
+      metrics: { explained_var: Number(m.total_explained_variance.toFixed(4)), mse: m.reconstruction_mse },
+      duration_s: r.timing?.total_seconds,
+    });
+  }
 
   kpiStrip($("#kpis"), pcaKpis(r));
   $("#formula").textContent = `Feature reduction = (1 - ${fmt.int(d.output)} / ${fmt.int(d.input_to_pca)}) x 100 = ${fmt.pctValue(m.feature_reduction_pct)}   |   output dimensionality ${fmt.int(d.output)}, visualisation dimensionality ${d.visualization}`;

@@ -17,6 +17,7 @@ from sklearn.manifold import TSNE
 
 from config import MIN_TSNE_ITER, Config
 from services import metrics
+from services.interpretation import interpret_tsne
 from services.datasets import Dataset, dataset_header, default_scaling, points_payload, select_rows
 from services.preprocessing import PreprocessConfig, PreprocessResult, preprocess
 from utils.errors import ValidationError
@@ -143,4 +144,5 @@ def run_tsne(ds: Dataset, params: TSNEParams, cfg: Config) -> tuple[dict[str, An
         "preprocessing": pre.info, "pca_preprocessing": res["pca_preprocessing"],
         "params": {**asdict(params), "scaling": scaling}, "not_applicable": NOT_APPLICABLE, "notes": LIMITATIONS,
     }
+    data["interpretation"] = interpret_tsne(data)
     return data, warnings

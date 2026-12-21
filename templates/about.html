@@ -42,7 +42,7 @@
         <ul class="list-tight">
           <li>An uploaded CSV or photograph is read into memory, processed and discarded. It is not written to disk, cached or logged, and there are no accounts or sessions. All image metadata (EXIF, ICC, comments) is stripped.</li>
           <li>Server logs record the request method, path, status and duration. They do not record request bodies or file contents.</li>
-          <li>There are no analytics, trackers or cookies. The only thing stored in your browser is your light or dark theme choice.</li>
+          <li>There are no analytics, trackers or cookies. Only your light/dark theme choice and metadata-only experiment history (no images, filenames, or CSV contents) are stored in your browser.</li>
           <li>Even so, do not upload confidential or personal data to any public demo.</li>
         </ul>
       </div>
@@ -94,9 +94,12 @@
     <section class="panel">
       <div class="panel-head"><h2>Author</h2></div>
       <div class="panel-body prose">
-        <p>Built by Lemon, a computer science graduate (B.Tech) from Chennai working on machine learning and full-stack projects.</p>
-        <p><a class="btn" href="https://github.com/Nithin10180" target="_blank" rel="noopener noreferrer">{{ icon('external') }}GitHub: Nithin10180</a></p>
-        <p class="small muted">Source code, setup instructions and the interview guide are in the repository.</p>
+        <p>Built by <strong>Nithin Thokkala</strong>, a computer science graduate working on machine learning and full-stack engineering projects.</p>
+        <div class="btn-row">
+          <a class="btn" href="https://github.com/Nithin10180" target="_blank" rel="noopener noreferrer">{{ icon('external') }}GitHub: Nithin10180</a>
+          <a class="btn" href="https://www.linkedin.com/in/nithin-thokkala" target="_blank" rel="noopener noreferrer">{{ icon('external') }}LinkedIn</a>
+        </div>
+        <p class="small muted" style="margin-top:10px">Source code, setup instructions and the interview guide are in the repository.</p>
       </div>
     </section>
   </div>

@@ -1,12 +1,12 @@
 {% from "_macros.html" import icon %}
 <!doctype html>
-<html lang="en" data-theme="dark">
+<html lang="en" data-theme="light">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{{ page_title }} - DimenLab</title>
   <meta name="description" content="DimenLab: explore high-dimensional data with PCA, t-SNE and UMAP. Real scikit-learn computations, clearly labelled precomputed demos.">
-  <meta name="color-scheme" content="dark light">
+  <meta name="color-scheme" content="light dark">
   <script src="{{ url_for('static', filename='js/theme-init.js', v=app_version) }}"></script>
   <link rel="icon" type="image/svg+xml" href="{{ url_for('static', filename='assets/favicon.svg') }}">
   <link rel="stylesheet" href="{{ url_for('static', filename='css/main.css', v=app_version) }}">
@@ -26,7 +26,7 @@
           <g fill="var(--text-2)"><circle cx="8" cy="9" r="1.8"/><circle cx="8" cy="14" r="1.8"/><circle cx="8" cy="19" r="1.8"/><circle cx="8" cy="24" r="1.8"/></g>
           <circle cx="23" cy="16" r="3.4" fill="var(--accent)"/>
         </svg>
-        <span class="brand-name">DimenLab<span class="brand-sub">Dimensionality reduction studio</span></span>
+        <span class="brand-name">DimenLab<span class="brand-sub">ML &amp; Compression Studio</span></span>
       </a>
       <nav aria-label="Main navigation">
         <ul class="nav">
@@ -37,9 +37,9 @@
       </nav>
       <div class="sidebar-foot">
         <div class="row">
-          <span>Theme</span>
-          <button type="button" class="btn btn-sm" id="theme-toggle" aria-label="Switch to light theme" aria-pressed="false">
-            <span class="when-dark">{{ icon('sun') }} Light</span><span class="when-light" hidden>{{ icon('moon') }} Dark</span>
+          <span>Appearance</span>
+          <button type="button" class="btn btn-sm" id="theme-toggle" aria-label="Switch to dark theme" aria-pressed="true">
+            <span class="when-dark" hidden>{{ icon('sun') }} Light</span><span class="when-light">{{ icon('moon') }} Dark</span>
           </button>
         </div>
         <div>v{{ app_version }} &middot; <span title="Compute limits profile">{{ app_config.profile }} profile</span></div>

@@ -60,16 +60,39 @@ export function labRequest(path, params, file) {
 export function slimResult(result, { forReport = false } = {}) {
   const copy = { ...result };
   delete copy.loadings;
-  delete copy.images;
   delete copy.spectrum;
   if (forReport) {
     delete copy.points;
+    if (copy.images && (copy.algorithm === "image_compression")) {
+      const kept = {};
+      for (const k of ["original_display", "model_input", "reconstruction", "error_heatmap"]) {
+        if (typeof copy.images[k] === "string" && copy.images[k].length <= 900000) kept[k] = copy.images[k];
+      }
+      copy.images = kept;
+    } else {
+      delete copy.images;
+    }
+    if (copy.algorithm === "target_file_size") {
+      delete copy.download_data_uri;
+      if (typeof copy.preview_data_uri === "string" && copy.preview_data_uri.length > 900000) {
+        delete copy.preview_data_uri;
+      }
+    }
     if (copy.methods) {
       copy.methods = Object.fromEntries(Object.entries(copy.methods).map(([k, v]) => [k, { ...v, coords: undefined }]));
     }
     if (copy.shared) copy.shared = { ...copy.shared, ids: undefined, labels: undefined };
+  } else {
+    delete copy.images;
+    delete copy.download_data_uri;
+    delete copy.preview_data_uri;
   }
   return copy;
+}
+
+/** POST an image FormData or JSON body to any /api/images/* endpoint. */
+export function imageStudioRequest(path, payload) {
+  return apiPost(path, payload);
 }
 
 export function saveBlob(blob, filename) {

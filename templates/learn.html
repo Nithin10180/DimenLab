@@ -13,6 +13,7 @@
     <ol id="toc-list">
       <li><a href="#why">Why reduce dimensions</a></li>
       <li><a href="#pca">PCA</a></li>
+      <li><a href="#svd">SVD &amp; low-rank approximation</a></li>
       <li><a href="#reconstruction">Reconstruction error</a></li>
       <li><a href="#tsne">t-SNE</a></li>
       <li><a href="#umap">UMAP</a></li>
@@ -23,7 +24,7 @@
   </nav>
 
   <article class="prose">
-    <div class="notice info" role="note">{{ icon('info') }}<div><p>The code blocks below are extracted from this repository's source when the page is served, so they cannot drift from what the app runs. The two interactive demos use <strong>simulated data</strong>, not Fashion-MNIST, and say so.</p></div></div>
+    <div class="notice info" role="note">{{ icon('info') }}<div><p>The code blocks below are extracted from this repository's source when the page is served, so they cannot drift from what the app runs. The interactive demos use <strong>simulated data</strong> computed locally in your browser (respecting reduced-motion preferences), not Fashion-MNIST.</p></div></div>
 
     <h2 id="why">Why reduce dimensions</h2>
     <p>A Fashion-MNIST image is 784 numbers, one per pixel. You cannot plot 784 axes, and distance-based methods behave oddly in that many dimensions. Dimensionality reduction maps each row to fewer numbers while trying to keep something worth keeping: variance (PCA), local neighbourhoods (t-SNE, UMAP) or reconstructability (PCA again). What you keep decides what you can claim afterwards.</p>
@@ -49,23 +50,74 @@
     <div class="formula">X<sub>c</sub> = X &minus; &mu;   (centre each feature)<br>&Sigma; = X<sub>c</sub>&#7488; X<sub>c</sub> / (n &minus; 1)   (covariance)<br>&Sigma; v<sub>i</sub> = &lambda;<sub>i</sub> v<sub>i</sub>   (eigenvectors v<sub>i</sub>, eigenvalues &lambda;<sub>1</sub> &ge; &lambda;<sub>2</sub> &ge; ...)<br>explained variance ratio of component i = &lambda;<sub>i</sub> / &Sigma;<sub>j</sub> &lambda;<sub>j</sub></div>
     <p>scikit-learn computes the same result with a singular value decomposition of the centred data, which is cheaper and numerically steadier than forming the covariance matrix.</p>
 
-    <h3>See the geometry</h3>
-    <p>Rotate the line. The share of variance along it peaks at the first principal component, and the squared distances from the points to the line (what is thrown away) are smallest there. The two always add up to the total.</p>
-    <section class="demo-box" aria-label="Projection angle demo">
-      <div class="panel-head"><h2>Demo: choose a projection direction</h2><span class="badge na">Simulated 2D data</span></div>
+    <h3>See the geometry: interactive PCA explorer</h3>
+    <p>Switch between sample point clouds, rotate the projection axis, or toggle between the original feature space and rotated principal-component coordinates. The live 2&times;2 covariance matrix, eigenvalues (&lambda;<sub>1</sub>, &lambda;<sub>2</sub>), eigenvectors (v<sub>1</sub>, v<sub>2</sub>), retained variance, and reconstruction MSE update instantly.</p>
+    <section class="demo-box" aria-label="Projection angle and covariance demo">
+      <div class="panel-head"><h2>Demo: PCA principal axis, covariance &amp; projection</h2><span class="badge na">Simulated 2D data</span></div>
       <div class="panel-body">
-        <div class="grid-2" style="align-items:end">
-          <div class="field" style="margin:0"><label for="pj-angle">Direction <output class="range-out" id="pj-angle-out" for="pj-angle">0&deg;</output></label><input id="pj-angle" type="range" min="0" max="179" step="1" value="0"></div>
-          <div class="btn-row"><button type="button" class="btn" id="pj-snap">Snap to first principal component</button><button type="button" class="btn" id="pj-new">New random cloud</button></div>
+        <div class="grid-3" style="align-items:end">
+          <div class="field" style="margin:0">
+            <label for="pj-dataset">Sample cloud</label>
+            <select id="pj-dataset">
+              <option value="correlated" selected>Elongated correlated</option>
+              <option value="diagonal">Diagonal negative tilt</option>
+              <option value="circular">Near-circular (weak PC1)</option>
+            </select>
+          </div>
+          <div class="field" style="margin:0">
+            <label for="pj-angle">Projection direction <output class="range-out" id="pj-angle-out" for="pj-angle">0&deg;</output></label>
+            <input id="pj-angle" type="range" min="0" max="179" step="1" value="0">
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-sm" id="pj-snap">Snap to PC1</button>
+            <button type="button" class="btn btn-sm" id="pj-new">New seed</button>
+          </div>
         </div>
-        <div class="chart" id="pj-chart" style="height:420px;max-width:520px;margin:var(--s3) auto 0" role="img" aria-label="Two-dimensional point cloud with a draggable projection direction"></div>
-        <div id="pj-readout" class="small muted" aria-live="polite"></div>
+        <div class="seg" role="radiogroup" aria-label="Coordinate view" style="margin-top:var(--s3)">
+          <label><input type="radio" name="pj-view" value="original" checked>Original space + projection</label>
+          <label><input type="radio" name="pj-view" value="rotated">Rotated PC1/PC2 space</label>
+        </div>
+        <div class="chart" id="pj-chart" style="height:400px;max-width:540px;margin:var(--s3) auto 0" role="img" aria-label="Two-dimensional point cloud with a projection axis and principal directions"></div>
+        <div id="pj-stats" class="grid-2" style="margin-top:var(--s3);gap:var(--s3)"></div>
+        <div id="pj-readout" class="small muted" style="margin-top:8px" aria-live="polite"></div>
       </div>
     </section>
 
     <h3>Choosing the number of components</h3>
     <p>The PCA laboratory plots the cumulative explained variance and reports how many components reach 90%, 95% and 99%. For the 2,000 Fashion-MNIST images in the demo, those counts are measured values shown on the <a href="{{ url_for('pages.page_pca') }}">PCA page</a>; they depend on the sample and are not constants of the dataset. The component count must not exceed min(samples, features) and a 2D plot needs at least two components, which the app checks before fitting:</p>
     {{ code('check_components') }}
+
+    <h2 id="svd">Singular Value Decomposition (SVD) &amp; low-rank approximation</h2>
+    <p>Any real matrix A (such as a grayscale image channel of height H and width W) factors into three matrices without needing a training dataset or centering:</p>
+    <div class="formula">A = U &Sigma; V&#7488; = &Sigma;<sub>i=1</sub><sup>r</sup> &sigma;<sub>i</sub> u<sub>i</sub> v<sub>i</sub>&#7488;<br>A<sub>k</sub> = U<sub>k</sub> &Sigma;<sub>k</sub> V<sub>k</sub>&#7488; = &Sigma;<sub>i=1</sub><sup>k</sup> &sigma;<sub>i</sub> u<sub>i</sub> v<sub>i</sub>&#7488;   (rank-k approximation)<br>Retained Frobenius energy = (&Sigma;<sub>i=1</sub><sup>k</sup> &sigma;<sub>i</sub>&sup2;) / (&Sigma;<sub>i=1</sub><sup>r</sup> &sigma;<sub>i</sub>&sup2;) = 1 &minus; &#8214;A &minus; A<sub>k</sub>&#8214;<sub>F</sub>&sup2; / &#8214;A&#8214;<sub>F</sub>&sup2;</div>
+    <p>By the Eckart&ndash;Young&ndash;Mirsky theorem, truncating SVD at rank <em>k</em> yields the closest possible rank-<em>k</em> matrix in Frobenius norm. Notice how <strong>information loss</strong> (squared error) equals the sum of squared discarded singular values.</p>
+
+    <section class="demo-box" aria-label="Step-by-step SVD matrix reconstruction demo">
+      <div class="panel-head"><h2>Demo: step-by-step 6&times;6 SVD reconstruction</h2><span class="badge na">Simulated matrix</span></div>
+      <div class="panel-body stack" style="gap:var(--s3)">
+        <div class="svd-demo-controls">
+          <div class="field" style="margin:0;min-width:170px">
+            <label for="svd-preset">Matrix pattern</label>
+            <select id="svd-preset">
+              <option value="cross" selected>Cross + gradient</option>
+              <option value="block">Soft corner block</option>
+              <option value="stripes">Diagonal wave</option>
+            </select>
+          </div>
+          <div class="field" style="margin:0;flex:1;min-width:180px">
+            <label for="svd-k">Rank k <output class="range-out" id="svd-k-out" for="svd-k">1</output></label>
+            <input id="svd-k" type="range" min="1" max="6" step="1" value="1">
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-sm" id="svd-prev">&larr; Prev k</button>
+            <button type="button" class="btn btn-sm" id="svd-next">Next k &rarr;</button>
+          </div>
+        </div>
+        <div class="svd-demo-grid" id="svd-matrices"></div>
+        <div class="chart short" id="svd-sigma-chart" role="img" aria-label="Singular values bar chart for 6 by 6 demo matrix"></div>
+        <p class="small muted" id="svd-readout" aria-live="polite"></p>
+      </div>
+    </section>
 
     <h2 id="reconstruction">Reconstruction error</h2>
     <p>Keeping k components gives each row a compressed code. Mapping the code back gives an approximation, and the difference to the original is the reconstruction error.</p>

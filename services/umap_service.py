@@ -16,6 +16,7 @@ import numpy as np
 
 from config import Config
 from services import metrics
+from services.interpretation import interpret_umap
 from services.datasets import Dataset, dataset_header, default_scaling, points_payload, select_rows
 from services.preprocessing import PreprocessConfig, PreprocessResult, preprocess
 from utils.errors import OptionalDependencyError, ValidationError
@@ -99,7 +100,7 @@ def run_umap(ds: Dataset, params: UMAPParams, cfg: Config) -> tuple[dict[str, An
         raise ValidationError(f"A {params.n_components}D embedding needs at least {params.n_components} features.", field="n_components", code="invalid_components")
     res = embed_umap(pre, params)
     n = pre.X.shape[0]
-    return {
+    result = {
         "algorithm": "umap", "mode": "live", "dataset": dataset_header(ds, n),
         "points": points_payload(pre.row_ids, pre.labels, res["Z"]), "label_names": ds.class_names,
         "dimensions": {"original": ds.n_features, "input_to_umap": int(pre.X.shape[1]), "output": params.n_components, "visualization": params.n_components},
@@ -111,4 +112,6 @@ def run_umap(ds: Dataset, params: UMAPParams, cfg: Config) -> tuple[dict[str, An
                            "classification_accuracy": "UMAP is unsupervised here; accuracy is not an evaluation metric."},
         "notes": ["UMAP preserves more global structure than t-SNE in many cases, but distances in the embedding are still not literal.",
                   "Embeddings depend on n_neighbors and min_dist; compare several settings before drawing conclusions."],
-    }, []
+    }
+    result["interpretation"] = interpret_umap(result)
+    return result, []

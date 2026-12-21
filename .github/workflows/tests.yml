@@ -4,6 +4,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -19,10 +20,31 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: requirements*.txt
-      - name: Install
+      - name: Install dependencies
         run: pip install -r requirements-dev.txt
-      - name: Run tests
-        # No network, no Fashion-MNIST download: the tests use the small bundled sample and built-in datasets.
-        run: python -m pytest
-      - name: Check Gunicorn configuration
+      - name: Run automated test suite
+        # No network, no Fashion-MNIST download: tests use the bundled sample and built-in datasets.
+        run: python -m pytest -ra -vv --tb=short
+      - name: Validate Gunicorn configuration
         run: gunicorn --check-config --config gunicorn.conf.py wsgi:app
+      - name: Live Gunicorn smoke test
+        run: |
+          PORT=10055 gunicorn --config gunicorn.conf.py wsgi:app &
+          G_PID=$!
+          trap "kill $G_PID 2>/dev/null || true" EXIT
+          for i in $(seq 1 30); do
+            if curl -fsS http://127.0.0.1:10055/api/health >/dev/null 2>&1; then
+              break
+            fi
+            sleep 0.5
+          done
+          curl -fsS http://127.0.0.1:10055/api/health
+          echo
+          for path in "/" "/image-compression" "/pca" "/learn" "/api/images/samples"; do
+            code=$(curl -sS -o /dev/null -w "%{http_code}" "http://127.0.0.1:10055${path}")
+            echo "GET ${path} -> ${code}"
+            test "$code" -eq 200
+          done
+          bad=$(curl -sS -o /dev/null -w "%{http_code}" "http://127.0.0.1:10055/does-not-exist")
+          echo "GET /does-not-exist -> ${bad}"
+          test "$bad" -eq 404

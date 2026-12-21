@@ -160,13 +160,19 @@ Automated browser tests in CI (I did the browser checks by script, once), a veri
 
 ## Resume bullets (only features that exist and were run)
 
-- Built **DimenLab (v1.1.0)**, a Flask / scikit-learn / NumPy / SciPy / Pillow / Plotly.js web app featuring PCA, t-SNE, optional UMAP, side-by-side comparison, custom CSV analysis, and a **Live Image Compression Studio** supporting general-purpose per-channel truncated SVD (`A ≈ UₖΣₖVₖᵀ`) and Fashion-MNIST PCA reconstruction.
-- Engineered honest, method-appropriate evaluation: unclipped MSE, RMSE, zero-error-safe PSNR (`∞ dB`), Gaussian-window SSIM, singular-value energy, and separate accounting for mathematical scalar count (`k(H+W+1)C` vs `HWC`) versus actual encoded file size and float32 factor storage.
-- Added streaming full-component PCA CSV export (`POST /api/export/pca_full_csv`), delivering all `K` reduced features (e.g., all 120 PCs, 2.25 MB streamed) without browser JSON echo bloat or HTTP 413 failures, with OWASP formula-injection protection.
-- Hardened uploads and hosting: extension/magic/format validation, pre-decode decompression-bomb protection, EXIF/ICC/text metadata stripping, clamped `PIL` logger to prevent EXIF tag leakage in DEBUG logs, strict `script-src 'self'` CSP, rate limiting, and `ComputeSlot` concurrency guard (503 busy).
-- Verified with **230 automated pytest tests** (1 skipped; optional UMAP), real-browser QA across desktop/mobile and dark/light themes, and cross-resolution benchmarking (512×512 RGB SVD: 0.94 s, 209 MB peak RSS vs 1024×1024: 8.31 s, 374 MB peak RSS — empirically validating the 512 px `render` cap).
+- Built **DimenLab (v2.0.0)**, a Python / Flask / NumPy / SciPy / scikit-learn / Pillow / Plotly.js web studio featuring PCA, t-SNE, optional UMAP, side-by-side comparison, custom CSV analysis, interactive `/learn` PCA/SVD demos, and a 5-tab **Live Image Compression Studio** (truncated SVD with automatic energy-target rank advisor, single-SVD multi-rank gallery, fair `28×28` PCA vs SVD comparison, JPEG/WebP target file-size search, and image utilities).
+- Fixed a real privacy bug where Werkzeug's default 500 KB `SpooledTemporaryFile` silently wrote larger uploads to disk by implementing `InMemoryRequest` (`io.BytesIO` stream factory), alongside pre-decode decompression-bomb limits (`9 MP` / `6000 px` on `render`), metadata stripping, clamped `PIL` logging, strict `script-src 'self'` CSP, and OWASP formula-safe CSV exports.
+- Optimized compute & memory via `float32` thin SVD above 512 px (**2.3× faster** at `1024×1024` RGB: `3.58 s` vs `8.31 s`), single-decomposition reuse across multi-rank previews (`0.143 s` SVD for 8 ranks), streaming full-component PCA CSV export (`2000×120` in `0.69 s`, `191.7 MB` peak RSS), and `ComputeSlot` concurrency protection (`HTTP 503 busy` in `21 ms`).
+- Added deterministic rule-based result interpretation (no external AI APIs), metadata-only `localStorage` experiment history, upgraded printable PDF reports with validated raster previews, and verified everything with **274 passed, 1 skipped pytest tests** (optional UMAP) plus headless Chromium QA across `320–1920 px` (`0` console errors, `0` failed requests).
 
 Add "Deployed on Render" only after it is deployed and you have opened it.
+
+## v2.0.0 Technical Q&A Highlights
+
+- **Why did Werkzeug break the "never written to disk" promise?** Its `default_stream_factory` uses `SpooledTemporaryFile(max_size=500 KB)`. Subclassing `flask.wrappers.Request` (`InMemoryRequest._get_file_stream` returning `io.BytesIO()`) with `MAX_CONTENT_LENGTH` bounds eliminated disk spooling completely — proven with a >550 KB PNG + CSV test checking `tmp_path` and stream type.
+- **Why not compare PCA `k=50` directly against SVD `r=50`?** Equal numbers are unequal storage budgets: 50 PCA latent floats exclude the shared `157,584`-float (`615.6 KB`) Fashion-MNIST basis, whereas rank-50 SVD on `28×28` needs `50 × (28 + 28 + 1) = 2,850` floats (larger than the `784`-pixel image itself!). Comparing `r=1` SVD (`57` floats) vs `k=57` PCA (`57` latent floats) is honest.
+- **Why separate target file-size compression from SVD?** Truncated SVD minimizes Frobenius error of the pixel matrix without entropy coding, so a lossless PNG of a low-rank image is often *larger* than an uploaded JPEG. Target file-size mode uses bounded `O(log 90)` binary search over JPEG/WebP quality `[5, 95]` (plus opt-in proportional downscaling) to hit actual byte budgets.
+- **Author:** Nithin Thokkala — <https://github.com/Nithin10180> · <https://www.linkedin.com/in/nithin-thokkala>
 
 ## Image Compression Studio: SVD vs PCA vs resolution vs file size
 

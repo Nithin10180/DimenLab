@@ -20,6 +20,7 @@ import numpy as np
 
 from config import MIN_TSNE_ITER, Config
 from services import metrics, umap_service
+from services.interpretation import interpret_comparison
 from services.datasets import Dataset, dataset_header, default_scaling, points_payload, select_rows
 from services.pca_service import embed_pca
 from services.preprocessing import PreprocessConfig, preprocess
@@ -120,7 +121,7 @@ def run_comparison(ds: Dataset, params: CompareParams, cfg: Config) -> tuple[dic
             **STRENGTHS[method]}
 
     base = points_payload(pre.row_ids, pre.labels, np.zeros((n, 2)))
-    return {
+    result = {
         "algorithm": "comparison", "mode": "live", "dataset": dataset_header(ds, n),
         "shared": {"ids": base["ids"], "labels": base["labels"], "samples": int(n), "input_features": int(p), "output_dimensions": params.n_components,
                    "scaling": scaling, "seed": params.seed},
@@ -129,4 +130,6 @@ def run_comparison(ds: Dataset, params: CompareParams, cfg: Config) -> tuple[dic
         "timing": {"total_seconds": time.perf_counter() - t_total},
         "notes": ["All methods use the identical sample, preprocessing, seed and output dimensionality.",
                   "N/A means the metric is not defined for that method. No overall winner is declared: the right method depends on whether you need speed, reconstruction, local structure or the ability to project new data."],
-    }, warnings
+    }
+    result["interpretation"] = interpret_comparison(result)
+    return result, warnings
