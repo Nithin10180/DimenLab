@@ -1,15 +1,18 @@
 # DimenLab — Interactive Dimensionality Reduction, Image Compression & Restoration Studio
 
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-dimenlab.onrender.com-16a34a?logo=render&logoColor=white)](https://dimenlab.onrender.com/)
 [![CI Tests](https://github.com/Nithin10180/DimenLab/actions/workflows/tests.yml/badge.svg)](https://github.com/Nithin10180/DimenLab/actions/workflows/tests.yml)
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![Flask 3.1](https://img.shields.io/badge/Flask-3.1-000000?logo=flask&logoColor=white)
 ![Version v3.0.0](https://img.shields.io/badge/Version-v3.0.0-4f46e5)
 
+**Live Demo:** <https://dimenlab.onrender.com/> *(hosted on Render free tier — first request after ~15 min idle takes ~1 min to wake up)*
+
 **DimenLab** is an interactive machine learning, classical computer vision, and image studio web application for exploring **PCA**, **t-SNE**, optional **UMAP**, **Truncated SVD**, **lossy codec compression**, and **in-memory image restoration / enhancement / upscaling / batch processing** — built with pure Python, Flask, NumPy, SciPy, scikit-learn, Pillow, vanilla ES-module JavaScript, and self-hosted Plotly.js.
 
 No React, no Next.js, no database, no paid APIs, no PyTorch/TensorFlow/OpenCV bloat, no external AI calls, and no CDN dependencies.
 
-> **Honest status note:** Every metric, benchmark, and screenshot in this repository was genuinely computed and captured locally. DimenLab is **deployment-ready for Render** (`render.yaml` + `gunicorn.conf.py` + `Dockerfile`), though a live public Render URL has **not** yet been published or verified.
+> **Live deployment verified (2026-12-22):** `GET https://dimenlab.onrender.com/api/health` returned `200 OK` (`version: "3.0.0"`, `profile: "render"`, `fashion_sample_available: true`, `umap_available: false`); `/`, `/image-restoration`, `/image-compression`, and `/api/restore/capabilities` all returned `200 OK` (`onnxruntime_installed: false` on the lightweight Render build — classical Restore Clarity modes are active). Every metric, benchmark, and screenshot below was genuinely computed and captured.
 
 ---
 
@@ -257,6 +260,7 @@ Windows 11, Python 3.12.10, `DIMENLAB_CPU_THREADS=1`, isolated clean subprocess 
 ## Author
 
 **Nithin Thokkala**
+- Live App: <https://dimenlab.onrender.com/>
 - GitHub: <https://github.com/Nithin10180>
 - LinkedIn: <https://www.linkedin.com/in/nithin-thokkala>
 

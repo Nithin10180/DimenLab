@@ -2,7 +2,7 @@
 
 **CI smoke test (v2.0.0).** `.github/workflows/tests.yml` supports `workflow_dispatch`, runs `python -m pytest -ra -vv --tb=short`, executes `gunicorn --check-config --config gunicorn.conf.py wsgi:app`, and runs a live Linux Gunicorn smoke test probing `/api/health`, `/`, `/image-compression`, `/pca`, `/learn`, `/api/images/samples`, and `/does-not-exist` (404).
 
-**Status, stated plainly:** DimenLab has **not been deployed** to Render or anywhere else yet. On this Windows 11 host, neither Docker Desktop's daemon nor WSL was available, so the Dockerfile and Linux Gunicorn process were **not** executed locally; run or dispatch the GitHub Actions workflow after pushing to confirm Linux Gunicorn startup.
+**Live deployment (verified 2026-12-22):** <https://dimenlab.onrender.com/> — `GET /api/health` returned `200 OK` (`version: "3.0.0"`, `profile: "render"`, `fashion_sample_available: true`, `umap_available: false`, `compute_busy: false`); `/`, `/image-restoration`, `/image-compression`, and `/api/restore/capabilities` all returned `200 OK` (`onnxruntime_installed: false` on the lightweight Render build). Docker Desktop / WSL remain unavailable on the local Windows 11 development host, so `Dockerfile` itself has not been built locally.
 
 ## 1. Render (primary)
 

@@ -9,7 +9,7 @@ beyond what is written here, say you would check, rather than guess.
    `services/tsne_service.py`, `utils/limits.py`, `routes/api.py`, `tests/test_numerics.py`, `tests/test_upload.py`. About three hours, with the app open beside you.
 2. **Be upfront about how it was built.** This project was built with an AI coding assistant (Claude Code). If asked, say so plainly, then show that you understand it: the ideas, the
    trade-offs, the bugs below. "I directed it and I can explain every file I put on my resume" is a strong answer. Claiming you typed every line is a bad one.
-3. **Do not claim it is deployed** until you have deployed it and seen it work ([DEPLOYMENT.md](DEPLOYMENT.md)). Do not quote benchmark numbers as "production performance"; they were measured on a 2-CPU sandbox.
+3. **Live deployment status.** DimenLab v3.0.0 is live on Render at <https://dimenlab.onrender.com/> (free tier — cold start takes ~1 min after ~15 min idle, so open it a minute before an interview). Do not quote local benchmark numbers as guaranteed Render production performance; they were measured separately.
 4. **Know the gaps** (last section) before an interviewer finds them.
 
 ## 30-second introduction
@@ -166,7 +166,7 @@ Automated browser tests in CI (I did the browser checks by script, once), a veri
 - Verified with **312 passed, 1 skipped pytest tests** (optional UMAP), isolated Windows 11 memory benchmarks (all `render` restoration workloads `< 6 s` and `< 400 MB` peak RSS, zero leak across sequential batches), and live browser QA (`1440 px`, `375 px`, `320 px`, Light & Dark, `0` console errors, `0` failed requests).
 - **Restore Clarity real-photo insight:** Adding subject-masked blind Gaussian Wiener (`5×5` anti-halo envelope + two-scale detail recovery) and disabling gray-world WB on high-saturation scenes (`>= 0.42`) preserved golden bokeh and colors where naive global `Auto Enhance` failed; optional local ONNX `NAFNet` (MIT) blended `65/35` with classical Wiener beat both pure `Real-ESRGAN` and stacked `NAFNet + Real-ESRGAN` (which produced vector-like cartoon outlines) under 100% zoom visual inspection.
 
-Add "Deployed on Render" only after it is deployed and you have opened it.
+- **Live Demo:** <https://dimenlab.onrender.com/> *(deployed on Render, verified 2026-12-22: `/api/health` `200 OK`, `version: 3.0.0`, `profile: render`, `fashion_sample_available: true`)*
 
 ## v2.0.0 Technical Q&A Highlights
 
