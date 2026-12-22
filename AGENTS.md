@@ -38,10 +38,10 @@ python scripts/prepare_data.py                            # rebuild the bundled 
 | Path | Purpose |
 |---|---|
 | `app.py`, `wsgi.py`, `config.py` | App factory, WSGI entry, environment-driven limits (`render` and `local` profiles) |
-| `routes/` | Thin Flask blueprints: `pages.py` (HTML), `api.py` (JSON, image compression, streaming PCA export), `uploads.py` (multipart CSV). No algorithm code here. |
-| `services/` | All computation: `datasets`, `preprocessing`, `pca_service`, `tsne_service`, `umap_service`, `comparison`, `reconstruction`, `image_compression`, `image_studio_ext`, `interpretation`, `metrics`, `exports`, `demos` |
-| `utils/` | `errors` (typed errors), `validators`, `serialization` (JSON/CSV safety), `limits` (compute slot, rate limiter), `cache`, `image_utils`, `compression` |
-| `templates/`, `static/js`, `static/css` | Jinja2 pages, ES modules, CSS. `app.js` is the shared shell and loads on every page from `base.html`. |
+| `routes/` | Thin Flask blueprints: `pages.py` (HTML, 16 routes incl. grouped Image Studio & Experiments), `api.py` (JSON, compression, restoration, ZIP & streaming PCA exports), `uploads.py` (multipart CSV). No algorithm code here. |
+| `services/` | All computation: `datasets`, `preprocessing`, `pca_service`, `tsne_service`, `umap_service`, `comparison`, `reconstruction`, `image_compression`, `image_studio_ext`, `image_restoration`, `ai_restoration` (optional ONNX CPU), `interpretation`, `metrics`, `exports`, `demos` |
+| `utils/` | `errors` (typed errors), `validators`, `serialization` (JSON/CSV safety), `limits` (compute slot, rate limiter), `cache`, `image_utils`, `download_zip` (safe in-memory ZIP), `compression` |
+| `templates/`, `static/js`, `static/css` | Jinja2 pages (collapsible `<details class="nav-group">` sidebar), ES modules (`app.js`, `downloads.js` universal download/client-ZIP system, `image_restoration.js`, `experiments.js`), CSS. |
 | `data/samples`, `data/precomputed`, `data/metadata` | Committed: 7,000-image Fashion-MNIST sample, offline demo results, provenance. `data/raw/` is git-ignored. |
 | `tests/` | Pytest. Deterministic, no network, no full-dataset download. |
 
@@ -54,4 +54,4 @@ python scripts/prepare_data.py                            # rebuild the bundled 
 - A UI change needs a look in a real browser (dark and light, 390 px and 1440 px). See `docs/FRONTEND_CHECKLIST.md`. Tests cannot see layout.
 - When a test fails, work out whether the test or the code is wrong before editing either. Two bugs in this project (the t-SNE sentinel KL and the dead theme toggle on About)
   were found by exercising behaviour, not by reading code.
-- Keep dependencies pinned in `requirements*.txt` (`Pillow==13.0.0` is core for image decoding/resizing; `PIL` logger stays clamped to `WARNING` in `app.py` so EXIF tags are never logged). `render` image limits default to `9_000_000` px / `6000` raw dim (`4K` UHD safe within ~340 MB peak RSS on Windows benchmarks). UMAP stays optional and must never be imported at start-up (`tests/test_infrastructure.py` enforces this).
+- Keep dependencies pinned in `requirements*.txt` (`Pillow==13.0.0` is core for image decoding/resizing; `PIL` logger stays clamped to `WARNING` in `app.py` so EXIF tags are never logged). `render` image limits default to `9_000_000` px / `6000` raw dim (`4K` UHD safe within ~340 MB peak RSS on Windows benchmarks), and restoration limits default to `max_restore_dimension=1024`, `max_output_pixels=4_000_000`, `max_restore_iterations=30`, `max_batch_images=8`, `max_processing_seconds=25`. Optional local AI (`onnxruntime` only) lives strictly in `requirements-ai.txt`, and model weights stay in git-ignored `models/`. Do NOT add PyTorch, TensorFlow, OpenCV, or `onnxruntime` to `requirements.txt`. UMAP stays optional and must never be imported at start-up (`tests/test_infrastructure.py` enforces this).

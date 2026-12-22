@@ -1,6 +1,7 @@
 import { $, $$, clear, debounce, errorNotice, fmt, h, kpiStrip, kvList, toast } from "./app.js";
 import { apiGet, apiPost, dataUriToBlob, saveBlob } from "./api.js";
 import { lines } from "./charts.js";
+import { buildComparisonPngDataUri, buildFilename, downloadClientZip, exportChartPngDataUri } from "./downloads.js";
 
 const S = { overview: null, split: "heldout", cls: null, index: 0, k: 50, count: 0, last: null, gallery: null, seq: 0 };
 const el = { k: $("#f-k"), kOut: $("#k-out"), cls: $("#f-class"), counter: $("#img-counter") };
@@ -57,6 +58,28 @@ function renderResult(d) {
   $("#split-hint").textContent = d.split_label;
   setPressedK();
   $("#dl-recon").onclick = () => { savePng(d.images.reconstruction, `dimenlab_reconstruction_${d.row_id}_k${d.n_components}.png`); toast("Reconstruction saved as PNG.", "success"); };
+  $("#dl-orig").onclick = () => { savePng(d.images.original, `dimenlab_original_${d.row_id}.png`); toast("Original image saved as PNG.", "success"); };
+  $("#dl-err").onclick = () => { savePng(d.images.error, `dimenlab_error_${d.row_id}_k${d.n_components}.png`); toast("Error heatmap saved as PNG.", "success"); };
+  $("#dl-zip").onclick = async () => {
+    const btn = $("#dl-zip");
+    btn.disabled = true;
+    try {
+      const entries = [
+        { filename: buildFilename("Recon", `${d.row_id}_k${d.n_components}`, "28x28", "png"), dataUri: d.images.reconstruction },
+        { filename: buildFilename("Original", `${d.row_id}`, "28x28", "png"), dataUri: d.images.original },
+        { filename: buildFilename("ErrorHeatmap", `${d.row_id}_k${d.n_components}`, "28x28", "png"), dataUri: d.images.error },
+        { filename: buildFilename("Recon", `Metrics_k${d.n_components}`, "", "json"), text: JSON.stringify({ row_id: d.row_id, split: d.split, label_name: d.label_name, n_components: d.n_components, metrics: d.metrics, model: d.model }, null, 2) },
+      ];
+      try {
+        entries.push({ filename: buildFilename("Recon", `Comparison_k${d.n_components}`, "", "png"), dataUri: await buildComparisonPngDataUri(d.images.original, d.images.reconstruction, "Original", `PCA k=${d.n_components}`) });
+      } catch { /* optional */ }
+      try {
+        entries.push({ filename: "mse_vs_k_chart.png", dataUri: await exportChartPngDataUri($("#chart-mse"), 1200, 640) });
+      } catch { /* optional */ }
+      const saved = await downloadClientZip(entries, buildFilename("FashionMNIST_Recon", `k${d.n_components}`, "", "zip"));
+      toast(`Saved ${saved} (${entries.length} files)`, "success");
+    } catch (err) { toast(err?.message || "ZIP creation failed.", "error"); } finally { btn.disabled = false; }
+  };
 }
 
 function renderGallery(d) {

@@ -40,7 +40,12 @@
 
   <section class="panel" aria-label="Original, reconstruction and error images" id="recon-main">
     <div class="panel-head"><h2 id="recon-title">Original and reconstruction</h2>
-      <div class="btn-row"><button type="button" class="btn btn-sm btn-primary" id="dl-recon">{{ icon('download') }}Download reconstruction (PNG)</button></div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-sm btn-primary" id="dl-recon">{{ icon('download') }}Reconstruction PNG</button>
+        <button type="button" class="btn btn-sm" id="dl-orig">{{ icon('download') }}Original PNG</button>
+        <button type="button" class="btn btn-sm" id="dl-err">{{ icon('download') }}Error PNG</button>
+        <button type="button" class="btn btn-sm btn-accent" id="dl-zip">{{ icon('archive') }}Download All (ZIP)</button>
+      </div>
     </div>
     <div class="panel-body">
       <div class="recon-views">

@@ -1,13 +1,13 @@
-# DimenLab — Interactive Dimensionality Reduction & Image Compression Studio
+# DimenLab — Interactive Dimensionality Reduction, Image Compression & Restoration Studio
 
 [![CI Tests](https://github.com/Nithin10180/DimenLab/actions/workflows/tests.yml/badge.svg)](https://github.com/Nithin10180/DimenLab/actions/workflows/tests.yml)
 ![Python 3.12](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![Flask 3.1](https://img.shields.io/badge/Flask-3.1-000000?logo=flask&logoColor=white)
-![License: MIT](https://img.shields.io/badge/Version-v2.0.0-22d3ee)
+![Version v3.0.0](https://img.shields.io/badge/Version-v3.0.0-4f46e5)
 
-**DimenLab** is an interactive machine learning laboratory and portfolio web application for exploring **PCA**, **t-SNE**, optional **UMAP**, **Truncated SVD**, and **lossy codec compression** — built with pure Python, Flask, NumPy, SciPy, scikit-learn, Pillow, vanilla ES-module JavaScript, and self-hosted Plotly.js.
+**DimenLab** is an interactive machine learning, classical computer vision, and image studio web application for exploring **PCA**, **t-SNE**, optional **UMAP**, **Truncated SVD**, **lossy codec compression**, and **in-memory image restoration / enhancement / upscaling / batch processing** — built with pure Python, Flask, NumPy, SciPy, scikit-learn, Pillow, vanilla ES-module JavaScript, and self-hosted Plotly.js.
 
-No React, no Next.js, no database, no paid APIs, no external AI calls, and no CDN dependencies.
+No React, no Next.js, no database, no paid APIs, no PyTorch/TensorFlow/OpenCV bloat, no external AI calls, and no CDN dependencies.
 
 > **Honest status note:** Every metric, benchmark, and screenshot in this repository was genuinely computed and captured locally. DimenLab is **deployment-ready for Render** (`render.yaml` + `gunicorn.conf.py` + `Dockerfile`), though a live public Render URL has **not** yet been published or verified.
 
@@ -15,13 +15,17 @@ No React, no Next.js, no database, no paid APIs, no external AI calls, and no CD
 
 ## Screenshots
 
-Captured directly from a running local DimenLab v2.0.0 server:
+Captured directly from a running local DimenLab v3.0.0 / v2.0.0 server:
 
-![Image Compression Studio in Clean Light Editorial theme](docs/screenshots/studio_editorial_light.png)
+![Image Restoration Studio in Clean Light Editorial theme](docs/screenshots/restoration_studio_light.png)
 
-| Interactive 6×6 SVD Reconstruction Demo (`/learn`) | Full-Component PCA CSV Export (`/pca`) |
+| Dark Mode (`/image-restoration`) | Narrow Mobile (`320 px`, zero overflow) |
 |---|---|
-| ![Step-by-step 6x6 SVD matrix reconstruction demo on /learn](docs/screenshots/learn_svd_demo.png) | ![PCA laboratory live result and 120-PC streaming CSV export](docs/screenshots/pca_full_export.png) |
+| ![Image Restoration Studio in Zinc Dark mode](docs/screenshots/restoration_studio_dark.png) | ![Image Restoration Studio at 320px width](docs/screenshots/restoration_mobile_320.png) |
+
+| Image Compression Studio (`/image-compression`) | Interactive 6×6 SVD Demo (`/learn`) |
+|---|---|
+| ![Image Compression Studio in Clean Light Editorial theme](docs/screenshots/studio_editorial_light.png) | ![Step-by-step 6x6 SVD matrix reconstruction demo on /learn](docs/screenshots/learn_svd_demo.png) |
 
 ---
 
@@ -34,11 +38,24 @@ Dimensionality reduction is easy to run blindly and easy to misinterpret:
 - Tutorials equate rank-`k` **SVD** matrix factorization with actual JPEG/WebP **file-size compression** (even when lossless PNG output is larger than the uploaded JPEG).
 - Web upload endpoints claim "in-memory only" while Werkzeug quietly spools uploads above **500 KB** to disk temporary files.
 
-**DimenLab v2.0.0** solves these directly through transparent math, honest metric accounting, strict privacy engineering, and interactive visual explanations.
+**DimenLab v3.0.0** solves these directly through transparent math, honest metric accounting, strict privacy engineering, classical & optional ONNX AI image restoration, and interactive visual explanations.
 
 ---
 
-## What's New in v2.0.0
+## What's New in v3.0.0
+
+- **Image Restoration Studio (`/image-restoration`)** — Dedicated 3-column desktop workspace (tools left, interactive preview center, diagnostics/metrics/downloads right) with drag-drop, browse, clipboard paste (`Ctrl+V`), Original / Result / Split (sync pan) / Slider divider / Diff Heatmap views, zoom (`−`/`+`/`Fit`/`100%`), fullscreen (`Esc`), bounded 10-state **Undo / Redo**, and chained pipelines (up to 10 sequential operations). Shortcut routes: `/image-enhancement` (`Color` tab), `/image-upscaling` (`Upscale` tab), `/image-utilities` (`Image Utilities` tab).
+- **Restore Clarity (Blind Masked Wiener + Optional Local ONNX AI)** — Default `Clarity` tab using blind self-reblur Gaussian σ estimation, directional anisotropy detection (`gx²/gy²`), smooth foreground subject masking (protects bokeh, skies & studio backdrops), offset-safe YCbCr chroma cleanup, and anti-ringing clamping across **`Natural`** (`3×3`, zero halos), **`Balanced`** (`5×5` multi-scale, default), **`Strong`** (`5×5` multi-scale), and optional **`AI restoration`** (`65% Multi-Scale Blind Wiener + 35% OpenCV Zoo NAFNet MIT` via `requirements-ai.txt`, cleanly returning HTTP `501` when absent on Render).
+- **Classical Deblurring & Denoising** — Reflect-padded FFT **Wiener deconvolution**, bounded **Richardson-Lucy deconvolution**, unsharp masking, Sobel-gated edge sharpening, Gaussian/motion PSF models, presets (`mild_blur`, `moderate_blur`, `strong_blur`, `motion_blur`, `document_blur`, `auto`), and **Gaussian, Median, vectorized Bilateral, and bounded Non-Local Means** denoising — all pure NumPy + SciPy + Pillow.
+- **One-Click Rule-Based Auto Enhance** — Deterministic analyzer measuring brightness, contrast, dynamic range, Sobel edge strength, Laplacian variance, Immerkaer noise estimate, and color cast. Skips sharpening on already-sharp/constant images, **skips gray-world white balance on richly saturated scenes** (`mean_saturation >= 0.42`, preserving golden bokeh & natural lighting), routes clean blurred photos to subject-masked `clarity ('natural')`, and reports exact *Applied* vs *Skipped* steps (no AI API, no fake quality percentages).
+- **Color, Low-Light, Old Photo & Document Presets** — Exposure, brightness, contrast, gamma, shadows, highlights, luminance histogram equalization, genuine bilinear tiled **CLAHE** (YCbCr luminance so hues remain faithful), clamped gray-world white balance, luma-preserving saturation, faded-photo recovery, and document cleanup (illumination division, adaptive thresholding, manual 4-corner DLT homography perspective correction — never invents unreadable text).
+- **Image Upscaling (Conventional, Honestly Labeled)** — `1.5×`, `2×`, `3×`, `4×`, and `custom` resolution via Bicubic or Lanczos interpolation + optional controlled sharpening, strictly capped at `max_output_pixels` (`4 MP` on `render`, `16 MP` on `local`). Optional neural SR (e.g. Real-ESRGAN) is honestly reported via `/api/restore/capabilities` as excluded from the lightweight Render build.
+- **Batch Image Processing (Sequential + Client-Side ZIP)** — Up to `max_batch_images` (`8` on `render`, `24` on `local`) processed sequentially with `AbortController` cancel support, separate Success/Failed tables, individual downloads, and pure-JS CRC32 **Download All (ZIP)**.
+- **Synthetic Degradation & Full-Reference Demo Lab** — Degrades a clean built-in sample with synthetic Gaussian or motion blur (+ optional noise), restores it, and reports genuine full-reference **MSE, RMSE, PSNR, and SSIM** deltas (including honest warnings when low-regularization ringing drops SSIM despite higher PSNR!). User uploads intentionally withhold PSNR/SSIM/MSE against blurry inputs.
+- **Universal Download System (`static/js/downloads.js`)** — Every lab & studio now offers exact-resolution downloads (`PNG`, `JPEG`, `WebP`, `CSV`, `JSON`, `.npz`, printable PDF report, offline standalone HTML chart snapshot, canvas side-by-side comparison PNG, and **Download All (ZIP)** with `DimenLab_<Op>_<Params>_<W>x<H>.<ext>` naming). Server also provides `POST /api/export/zip` with strict allowlisting and traversal protection.
+- **Grouped Collapsible Sidebar & Experiments Page (`/experiments`)** — Native keyboard-accessible `<details class="nav-group">` sections (`Dashboard`, `Machine Learning Labs`, `Image Studio`, `Experiments`, `Learn`), mobile drawer close (`×`) button, and dedicated metadata-only history browser.
+
+## Core v2.0.0 Highlights (Preserved)
 
 - **Intelligent Automatic Rank Advisor** — Four modes (`Manual`, `Max Compression`, `Balanced`, `Max Quality`) across energy targets `80%, 85%, 90%, 95%, 97%, 99%, 99.5%`, using exact cumulative squared singular-value energy with explicit RGB aggregation formulas and zero/constant matrix handling.
 - **Multi-Rank SVD Comparison Gallery** — Computes thin SVD **once** per image and reuses `(U, Σ, Vᵀ)` across valid ranks (`5, 10, 20, 50, 100, 150, 200, full`). Includes per-card MSE/RMSE/PSNR/SSIM/energy/storage, synchronized comparison slider + zoom, and **5 interactive Plotly charts**.
@@ -76,7 +93,7 @@ flowchart LR
   Flask["Flask App Factory (app.py + InMemoryRequest + CSP)"]
   Routes["Blueprints: pages.py | api.py | uploads.py"]
   Guard["Guards: RateLimiter + ComputeSlot + BoundedCache"]
-  Services["Services: pca | tsne | umap | comparison | image_compression | image_studio_ext | interpretation | exports"]
+  Services["Services: pca | tsne | umap | comparison | image_compression | image_studio_ext | image_restoration | ai_restoration (opt) | interpretation | exports"]
   Data["Bundled Assets: 7k Fashion-MNIST sample + 5 sample images + precomputed JSON"]
 
   Browser -->|HTTPS / JSON / multipart| Flask
@@ -106,7 +123,8 @@ flowchart LR
 - **Backend:** Python 3.12, Flask 3.1, Gunicorn, NumPy, SciPy, scikit-learn, Pandas, Pillow 13.0.0, `threadpoolctl`
 - **Optional:** `umap-learn` (`requirements-optional.txt`), `pillow-heif` (for HEIC/HEIF)
 - **Frontend:** HTML5 (Jinja2), CSS3 (dark/light tokens, responsive `320 px`–`1920 px`), vanilla ES-module JavaScript, vendored Plotly.js & IBM Plex fonts
-- **Testing & CI:** pytest (274 passed, 1 skipped locally without `umap-learn`), GitHub Actions (`.github/workflows/tests.yml` with `workflow_dispatch`, pytest, `gunicorn --check-config`, and live Gunicorn smoke test)
+- **Testing & CI:** pytest (**312 passed, 1 skipped** locally without `umap-learn`), GitHub Actions (`.github/workflows/tests.yml` with `workflow_dispatch`, pytest, `gunicorn --check-config`, and live Linux Gunicorn smoke test covering v3 routes & capabilities)
+- **Optional Local AI (`requirements-ai.txt`):** `onnxruntime` CPU only (excluded from Render `requirements.txt`). Supports local `deblurring_nafnet_2025may.onnx` (MIT) and `realesr-general-x4v3.onnx` (BSD-3-Clause) inside git-ignored `models/` or `DIMENLAB_AI_MODELS_DIR`.
 
 ---
 
@@ -156,6 +174,13 @@ All JSON responses follow `{success, data, metadata, warnings, error}`.
 | `POST /api/images/utility` | Format convert, grayscale, resize, EXIF orient & metadata strip |
 | `POST /api/reduce/pca`, `/tsne`, `/umap` | Live dimensionality reduction + deterministic `interpretation` |
 | `POST /api/compare` | Apples-to-apples multi-method comparison on identical rows & seed |
+| `GET /api/restore/capabilities` | Reports classical methods, optional ONNX AI status & profile limits |
+| `POST /api/restore/clarity` | Subject-masked blind clarity (`natural`, `balanced`, `strong`, optional `ai`) |
+| `POST /api/restore/analyze` | No-reference diagnostics + conservative Auto Enhance recommendation |
+| `POST /api/restore/apply` | Chained restoration / denoise / color / doc / upscale pipeline |
+| `POST /api/restore/auto` | One-click rule-based Auto Enhance (with applied/skipped explanation) |
+| `POST /api/restore/demo` | Clean-sample synthetic blur/noise + full-reference MSE/PSNR/SSIM test |
+| `POST /api/export/zip` | Safe in-memory deflated ZIP export (allowlisted MIME URIs, 32 files / 12 MB cap) |
 | `POST /api/export/pca_full_csv` | Streams all `K` transformed PCA components (formula-safe CSV) |
 | `POST /api/export/<kind>` | `embedding_csv`, `variance_csv`, `config_json`, `metrics_json`, `metrics_csv`, `report` |
 
@@ -179,6 +204,12 @@ Windows 11, Python 3.12.10, `DIMENLAB_CPU_THREADS=1`, isolated clean subprocess 
 | Full PCA CSV export (`2000×120`) | `render` | 0.687 | 191.7 | 2.30 MB streamed CSV |
 | Live t-SNE (`500×784`, 500 iter) | `render` | 0.957 | 189.1 | Barnes-Hut |
 | Concurrent busy guard | `render` | 0.021 | — | Returns HTTP `503 busy` |
+| Wiener deblur `1024×768` RGB | `render` | 1.543 | 276.2 | `float32`, v3.0.0 |
+| Richardson-Lucy `1024×768` (12 iter) | `render` | 2.971 | 277.4 | `float32`, v3.0.0 |
+| Bilateral denoise `1024×768` RGB | `render` | 5.912 | 276.9 | Edge-preserving, v3.0.0 |
+| NLM denoise `512×384` RGB | `render` | 0.771 | 183.8 | Patch-based, v3.0.0 |
+| Lanczos `2×` (`2048×1536`, 3.15 MP) | `render` | 5.828 | 395.5 | Below 4 MP cap, v3.0.0 |
+| Sequential batch (`4 × Auto Enhance`) | `render` | 3.689 | 207.0 | `640×480`, zero RAM growth |
 
 ---
 

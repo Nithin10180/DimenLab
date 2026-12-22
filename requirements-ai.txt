@@ -1,0 +1,10 @@
+# Optional local AI restoration dependencies (NOT installed in the lightweight Render build).
+# Install locally with:
+#   pip install -r requirements-ai.txt
+#
+# Place optional ONNX model weights in ./models/ (or set DIMENLAB_AI_MODELS_DIR):
+#   - deblurring_nafnet_2025may.onnx   (OpenCV Zoo NAFNet, MIT License, ~91.7 MB)
+#     https://huggingface.co/opencv/deblurring_nafnet/resolve/main/deblurring_nafnet_2025may.onnx
+#   - realesr-general-x4v3.onnx        (Real-ESRGAN general-x4v3, BSD-3-Clause, ~4.9 MB)
+#     https://huggingface.co/Heliosoph/realesrgan-onnx/resolve/main/realesr-general-x4v3.onnx
+onnxruntime>=1.19.0,<2.0.0

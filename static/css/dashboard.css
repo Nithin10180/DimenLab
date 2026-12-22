@@ -499,4 +499,77 @@
 .matrix-cell { height: 26px; min-width: 0; display: flex; align-items: center; justify-content: center; border-radius: 3px; font-variant-numeric: tabular-nums; }
 .svd-demo-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(184px, 1fr)); gap: var(--s3); width: 100%; }
 .svd-demo-controls { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); }
-.history-compare .tablewrap, #ic-history .tablewrap { overflow-x: auto; max-width: 100%; }
+.history-compare .tablewrap, #ic-history .tablewrap, #restore-history .tablewrap, #exp-history-host .tablewrap { overflow-x: auto; max-width: 100%; }
+#restore-root, #restore-root > *, #restore-history, #restore-history .panel, #exp-history-host, #exp-history-host .panel { min-width: 0; max-width: 100%; }
+.restore-stage-toolbar .seg { flex-wrap: wrap; max-width: 100%; }
+.restore-stage-toolbar .seg label { padding: 4px 8px; font-size: 0.76rem; }
+
+/* ----------------------------------------------------- restoration studio v3 */
+.btn-accent { background: var(--accent-soft); color: var(--accent); border-color: color-mix(in srgb, var(--accent) 40%, var(--border)); font-weight: 600; }
+.btn-accent:hover:not(:disabled) { background: color-mix(in srgb, var(--accent-soft) 85%, var(--accent)); border-color: var(--accent); color: var(--accent-hover); }
+
+.restore-workspace { display: grid; grid-template-columns: 300px minmax(0, 1fr) 288px; gap: var(--s4); align-items: start; }
+.restore-sidebar, .restore-metrics { min-width: 0; }
+#cl-ai-hint { overflow-wrap: anywhere; word-break: break-word; }
+.restore-tools-scroll { display: flex; flex-wrap: wrap; gap: 4px; padding: 6px; border-bottom: 1px solid var(--border); background: var(--panel-2); border-radius: var(--r-lg) var(--r-lg) 0 0; }
+.rtool-tab {
+  appearance: none; border: 1px solid transparent; background: transparent; color: var(--text-2);
+  font-family: inherit; font-size: 0.76rem; font-weight: 500; padding: 5px 9px; border-radius: var(--r-sm);
+  cursor: pointer; transition: background 0.12s, color 0.12s, border-color 0.12s; white-space: nowrap;
+}
+.rtool-tab:hover { color: var(--text); background: var(--panel); }
+.rtool-tab[aria-selected="true"] { background: var(--panel); color: var(--text); font-weight: 600; border-color: var(--border); box-shadow: var(--shadow-xs); }
+
+.restore-stage-panel { display: flex; flex-direction: column; min-width: 0; }
+.restore-stage-toolbar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 6px 8px;
+  padding: 10px 12px; border-bottom: 1px solid var(--border); background: var(--panel-2);
+  border-radius: var(--r-lg) var(--r-lg) 0 0;
+}
+.restore-canvas-wrap {
+  position: relative; min-height: 430px; max-height: 68vh; overflow: auto;
+  background: repeating-conic-gradient(var(--panel-2) 0% 25%, var(--bg) 0% 50%) 50% / 18px 18px;
+  display: flex; align-items: center; justify-content: center; padding: 14px;
+}
+.restore-canvas-wrap.is-drag { outline: 2px dashed var(--accent); outline-offset: -6px; background: color-mix(in srgb, var(--accent-soft) 50%, var(--bg)); }
+.restore-canvas-wrap.is-fullscreen {
+  position: fixed; inset: 0; z-index: 80; max-height: none; border-radius: 0; padding: 24px;
+  background: var(--bg);
+}
+.restore-empty { max-width: 440px; width: 100%; }
+.restore-img-zoom { display: inline-flex; transform-origin: center top; transition: transform 0.08s linear; }
+.restore-img-zoom img { max-width: 100%; height: auto; display: block; border-radius: var(--r-sm); box-shadow: var(--shadow-sm); }
+.restore-sbs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; width: 100%; align-items: start; }
+.restore-sbs figure { margin: 0; display: flex; flex-direction: column; gap: 4px; }
+.restore-sbs figcaption { font-size: 0.74rem; color: var(--text-3); font-weight: 500; text-align: center; }
+.restore-sbs-pane { overflow: auto; max-height: 58vh; border: 1px solid var(--border); border-radius: var(--r); background: var(--panel); }
+.restore-sbs-pane img { display: block; max-width: none; width: 100%; height: auto; }
+.restore-stage-foot {
+  display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px;
+  padding: 9px 12px; border-top: 1px solid var(--border); background: var(--panel);
+  border-radius: 0 0 var(--r-lg) var(--r-lg); font-size: 0.77rem; color: var(--text-3);
+}
+.pipeline-chips { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.pchip {
+  display: inline-flex; align-items: center; gap: 5px; font-size: 0.73rem; font-weight: 500;
+  padding: 3px 8px; border-radius: 999px; background: var(--panel-2); border: 1px solid var(--border); color: var(--text-2);
+}
+.pchip button { all: unset; cursor: pointer; color: var(--text-3); font-weight: 700; line-height: 1; padding: 0 2px; }
+.pchip button:hover { color: var(--danger); }
+
+.restore-metric-list { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 4px 10px; font-size: 0.76rem; align-items: baseline; }
+.restore-metric-list .rm-h { font-size: 0.69rem; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-3); font-weight: 600; padding-bottom: 4px; border-bottom: 1px solid var(--border); }
+.restore-metric-list .rm-k { color: var(--text-2); }
+.restore-metric-list .rm-v { font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; color: var(--text); }
+.restore-metric-list .rm-v.muted { color: var(--text-3); }
+
+.corner-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.batch-summary { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.batch-summary .stat { padding: 8px 10px; border: 1px solid var(--border); border-radius: var(--r); background: var(--panel-2); }
+.batch-summary .stat b { font-size: 1.15rem; }
+.batch-row-ok { color: var(--ok); font-weight: 600; }
+.batch-row-err { color: var(--danger); font-weight: 600; }
+.demo-trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--s3); }
+.demo-trio figure { margin: 0; border: 1px solid var(--border); border-radius: var(--r); overflow: hidden; background: var(--panel); }
+.demo-trio img { width: 100%; aspect-ratio: 4 / 3; object-fit: contain; background: var(--panel-2); display: block; }
+.demo-trio figcaption { padding: 7px 10px; font-size: 0.78rem; font-weight: 600; border-top: 1px solid var(--border); }

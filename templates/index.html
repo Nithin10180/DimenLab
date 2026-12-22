@@ -10,9 +10,9 @@
       <p class="tagline">Reduce 784 pixel features to a map you can read, and measure exactly what the reduction cost.</p>
       <p class="lede">DimenLab runs PCA, t-SNE and (optionally) UMAP with scikit-learn on Fashion-MNIST, seven other built-in datasets and your own CSV. Every plot is interactive, every metric is defined, and anything computed ahead of time says so.</p>
       <div class="actions btn-row">
-        <a class="btn btn-primary" href="{{ url_for('pages.page_pca') }}">{{ icon('play') }}Start exploring</a>
+        <a class="btn btn-primary" href="{{ url_for('pages.page_image_restoration') }}">{{ icon('wand') }}Restore Image</a>
         <a class="btn" href="{{ url_for('pages.page_image_compression') }}">{{ icon('sliders') }}Try Sample Image</a>
-        <a class="btn btn-ghost" href="{{ url_for('pages.page_reconstruction') }}">{{ icon('image') }}Fashion-MNIST lab</a>
+        <a class="btn btn-ghost" href="{{ url_for('pages.page_pca') }}">{{ icon('play') }}PCA Laboratory</a>
       </div>
     </div>
     <div class="hero-viz">
@@ -83,8 +83,10 @@
       <a class="lab-link" href="{{ url_for('pages.page_tsne') }}">{{ icon('scatter') }}<b>t-SNE Laboratory</b><span>Perplexity, KL divergence and trustworthiness. Click a point to see the item.</span></a>
       <a class="lab-link" href="{{ url_for('pages.page_umap') }}">{{ icon('network') }}<b>UMAP Laboratory</b><span>Optional. Needs the umap-learn package, and says how to enable it.</span></a>
       <a class="lab-link" href="{{ url_for('pages.page_comparison') }}">{{ icon('columns') }}<b>Algorithm Comparison</b><span>Same samples, same seed, same dimensions. N/A where a metric does not apply.</span></a>
+      <a class="lab-link featured" href="{{ url_for('pages.page_image_restoration') }}">{{ icon('wand') }}<b>Image Restoration Studio</b><span>Deblur (Wiener &amp; Richardson-Lucy), denoise (Bilateral &amp; NLM), one-click Auto Enhance, color/low-light, old photos &amp; docs, Bicubic/Lanczos upscaling, batch processing &amp; ZIP downloads.</span></a>
       <a class="lab-link featured" href="{{ url_for('pages.page_image_compression') }}">{{ icon('sliders') }}<b>Image Compression Studio</b><span>Upload any photo for exact truncated SVD compression, automatic rank selection, multi-rank gallery, PCA vs SVD comparison, target file-size JPEG/WebP, and utilities.</span></a>
       <a class="lab-link" href="{{ url_for('pages.page_reconstruction') }}">{{ icon('image') }}<b>Image Reconstruction</b><span>Rebuild Fashion-MNIST images from k components and read exact unclipped error.</span></a>
+      <a class="lab-link" href="{{ url_for('pages.page_experiments') }}">{{ icon('history') }}<b>Experiments &amp; Reports</b><span>Review metadata-only local history, compare runs, and export summaries across all studios.</span></a>
       <a class="lab-link" href="{{ url_for('pages.page_custom') }}">{{ icon('upload') }}<b>Custom Dataset</b><span>Upload a CSV. It is processed in memory and never stored.</span></a>
       <a class="lab-link" href="{{ url_for('pages.page_learn') }}">{{ icon('book') }}<b>Learn</b><span>The maths, interactive illustrations and this project's real code.</span></a>
     </div>

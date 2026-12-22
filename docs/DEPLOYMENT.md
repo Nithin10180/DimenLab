@@ -69,6 +69,11 @@ Nothing here is a secret. None are required beyond the four in `render.yaml`.
 | `DIMENLAB_MAX_IMAGE_UPLOAD_BYTES` / `_DIMENSION` | 4 MiB / 512 | Image Compression Studio upload & longest-side resize caps (15 MiB / 1024 on `local`). |
 | `DIMENLAB_MAX_IMAGE_PIXELS` / `_RAW_DIM` / `_SVD_RANK` | 9M / 6000 / 512 | Pre-decode decompression-bomb and SVD rank caps (`4K` UHD safe on `render`; 40M / 16384 / 1024 on `local`). |
 | `DIMENLAB_MAX_GALLERY_RANKS` / `_PREVIEW_DIM` | 8 / 220 | Multi-rank gallery cap and bounded thumbnail size (8 / 260 on `local`). |
+| `DIMENLAB_MAX_RESTORE_DIMENSION` | 1024 | Longest working side for Image Restoration Studio (2048 on `local`); warns explicitly if resized. |
+| `DIMENLAB_MAX_OUTPUT_PIXELS` | 4000000 | Max output pixels for upscaling (16,000,000 on `local`). |
+| `DIMENLAB_MAX_RESTORE_ITERATIONS` | 30 | Max Richardson-Lucy iterations (60 on `local`). |
+| `DIMENLAB_MAX_BATCH_IMAGES` | 8 | Max sequential images per browser batch run (24 on `local`). |
+| `DIMENLAB_MAX_PROCESSING_SECONDS` | 25 | Per-request restoration wall-clock guard (60 on `local`). |
 | `DIMENLAB_CACHE_MAX_ENTRIES` | 16 | In-memory result cache size. |
 | `DIMENLAB_RATE_LIMIT_PER_MINUTE` | 30 | Heavy endpoints per client per minute (light endpoints have their own, higher limit). |
 | `DIMENLAB_LOG_LEVEL` | `INFO` | |
@@ -84,6 +89,10 @@ Threads keep pages and health checks responsive while a computation runs; a seco
 
 Add `-r requirements-optional.txt` to the build command (`pip install -r requirements.txt -r requirements-optional.txt`). It installs `umap-learn`, which brings numba and
 llvmlite (a large install) and compiles on its first call, so the first UMAP run after a restart is slow. Not benchmarked on any host.
+
+### Enabling Optional Local AI Restoration (`Restore Clarity: AI`)
+
+Render builds stay lightweight and do **not** install `onnxruntime` or bundle ONNX weights. Locally, install `pip install -r requirements-ai.txt` and place `deblurring_nafnet_2025may.onnx` (MIT) and optionally `realesr-general-x4v3.onnx` (BSD-3-Clause) inside git-ignored `models/` (or point `DIMENLAB_AI_MODELS_DIR` to another directory). Without them, `POST /api/restore/clarity` (`mode: "ai"`) cleanly returns HTTP `501` while `Natural`, `Balanced`, and `Strong` run purely on NumPy/SciPy.
 
 ### Troubleshooting
 

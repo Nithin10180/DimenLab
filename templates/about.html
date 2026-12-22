@@ -13,7 +13,7 @@
           <tbody>
             <tr>
               <td>Fashion-MNIST, 784 features<br>PCA 784 to 120 components<br>Reconstruction MSE<br>t-SNE of the 10 classes</td>
-              <td>Interactive Flask application with eleven pages and a JSON API<br>Seven more built-in datasets and CSV upload<br>Image Compression Studio (general-purpose SVD + Fashion-MNIST PCA)<br>Optional UMAP (needs an extra package)<br>Side-by-side comparison with identical samples<br>Image reconstruction laboratory with held-out images<br>Full-component PCA CSV streaming export<br>Input validation, upload limits, rate limiting<br>Exports (CSV, JSON, PNG, .npz, printable report)<br>Automated tests and deployment configuration</td>
+              <td>Interactive Flask application with 16 routes and a JSON API<br>Seven more built-in datasets and CSV upload<br>Image Compression Studio (SVD, Auto Rank, Gallery, Target File Size, Utilities)<br>Image Restoration Studio (Deblur, Denoise, Auto Enhance, Color/CLAHE, Old Photos &amp; Docs, Upscaling, Batch &amp; Demo Lab)<br>Optional UMAP (needs an extra package)<br>Side-by-side comparison with identical samples<br>Image reconstruction laboratory with held-out images<br>Full-component PCA CSV streaming export<br>Input validation, upload limits, rate limiting<br>Universal Downloads (PNG, JPEG, WebP, CSV, JSON, NPZ, ZIP, HTML, printable report)<br>Automated tests and deployment configuration</td>
             </tr>
           </tbody>
         </table>
@@ -59,6 +59,8 @@
         <li><strong>Silhouette needs labels.</strong> Where it is shown, it scores known labels on the embedding. It is not accuracy and says nothing about unlabelled structure.</li>
         <li><strong>UMAP is optional.</strong> It needs <code>umap-learn</code>, which is installed separately (<code>requirements-optional.txt</code>). Without it the UMAP page explains how to enable it and nothing else is affected.</li>
         <li><strong>One analysis at a time.</strong> If someone else is running a heavy job, you get a clear "busy" message and can retry.</li>
+        <li><strong>Classical CV vs AI super-resolution.</strong> Image Restoration Studio uses genuine classical algorithms (Wiener and Richardson-Lucy deconvolution, bilateral and Non-Local Means denoising, tiled CLAHE, DLT homography perspective warp, Bicubic/Lanczos upscaling) with zero external AI APIs. Optional neural super-resolution (e.g., Real-ESRGAN) is excluded from the lightweight Render build to prevent PyTorch memory exhaustion; interpolation never recovers missing ground-truth detail.</li>
+        <li><strong>No-reference vs full-reference metrics.</strong> For user-uploaded blurry photos, PSNR/SSIM/MSE against the blurry input are intentionally withheld as proof of quality. Use the Synthetic Degradation Demo Lab for genuine full-reference experiments against a clean sample.</li>
         <li><strong>The precomputed models use the bundled sample,</strong> so numbers you see here are for 2,000 or 5,000 Fashion-MNIST images, not for all 70,000. They will not match full-dataset figures from other sources.</li>
       </ul>
     </div>

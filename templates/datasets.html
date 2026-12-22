@@ -3,7 +3,9 @@
 {% block content %}
 <div class="stack">
   <form class="panel" id="ds-controls" autocomplete="off" aria-label="Dataset view controls">
-    <div class="panel-head"><h2>What to inspect</h2><span class="sub" id="ds-sub"></span></div>
+    <div class="panel-head"><h2>What to inspect</h2>
+      <div class="btn-row"><span class="sub" id="ds-sub"></span><button type="button" class="btn btn-sm" id="ds-dl-summary">{{ icon('download') }}Summary JSON</button><button type="button" class="btn btn-sm" id="ds-dl-preview">{{ icon('download') }}Preview CSV</button></div>
+    </div>
     <div class="panel-body">
       <div class="grid-3" style="align-items:start">
         {{ select_field('dataset', 'Dataset', dataset_options, 'fashion_mnist') }}

@@ -1,7 +1,7 @@
 {% extends "base.html" %}
 {% from "_macros.html" import icon %}
 {% block content %}
-<div class="stack">
+<div class="stack" id="ic-studio-root" data-initial-tab="{{ initial_studio_tab|default('single') }}">
   <div class="studio-head-meta">
     <span class="privacy-pill" role="note">{{ icon('lock') }}<span><strong>In-memory only</strong> &middot; Never written to disk, cached or logged &middot; Metadata stripped</span></span>
     <span class="badge na" id="ic-profile-badge">{{ app_config.profile }} &middot; max {{ app_config.max_image_dimension }} px SVD</span>
@@ -39,17 +39,18 @@
     </div>
   </section>
 
+  {% set is_util = initial_studio_tab|default('single') == 'util' %}
   <!-- 5 Studio tool tabs -->
   <div class="studio-tabs" role="tablist" aria-label="Image Compression Studio modes" id="studio-mode-tabs">
-    <button class="tab" role="tab" id="tab-mode-single" aria-controls="pane-mode-single" aria-selected="true" type="button">SVD &amp; PCA Studio</button>
+    <button class="tab" role="tab" id="tab-mode-single" aria-controls="pane-mode-single" aria-selected="{{ 'false' if is_util else 'true' }}" type="button" {% if is_util %}tabindex="-1"{% endif %}>SVD &amp; PCA Studio</button>
     <button class="tab" role="tab" id="tab-mode-gallery" aria-controls="pane-mode-gallery" aria-selected="false" type="button" tabindex="-1">Multi-Rank Gallery</button>
     <button class="tab" role="tab" id="tab-mode-compare" aria-controls="pane-mode-compare" aria-selected="false" type="button" tabindex="-1">PCA vs SVD (28&times;28)</button>
     <button class="tab" role="tab" id="tab-mode-target" aria-controls="pane-mode-target" aria-selected="false" type="button" tabindex="-1">Target File Size</button>
-    <button class="tab" role="tab" id="tab-mode-util" aria-controls="pane-mode-util" aria-selected="false" type="button" tabindex="-1">Image Utilities</button>
+    <button class="tab" role="tab" id="tab-mode-util" aria-controls="pane-mode-util" aria-selected="{{ 'true' if is_util else 'false' }}" type="button" {% if not is_util %}tabindex="-1"{% endif %}>Image Utilities</button>
   </div>
 
   <!-- TAB 1: SVD & PCA Studio + Automatic Rank Recommendation -->
-  <div id="pane-mode-single" role="tabpanel" aria-labelledby="tab-mode-single">
+  <div id="pane-mode-single" role="tabpanel" aria-labelledby="tab-mode-single" {% if is_util %}hidden{% endif %}>
     <div class="lab studio-lab">
       <form class="panel controls" id="ic-form" novalidate autocomplete="off" aria-label="Image compression controls">
         <div class="panel-head"><h2>Controls</h2><span class="sub">SVD &amp; PCA</span></div>
@@ -309,7 +310,10 @@
             <h2>Multi-rank SVD comparison gallery</h2>
             <span class="sub">Computes thin SVD once per image and reuses U, &Sigma;, V<sup>T</sup> across valid ranks (5, 10, 20, 50, 100, 150, 200, full)</span>
           </div>
-          <button type="button" class="btn btn-primary btn-sm" id="gal-run-btn">{{ icon('play') }}Generate Rank Gallery</button>
+          <div class="btn-row">
+            <button type="button" class="btn btn-sm btn-accent" id="gal-zip-btn" hidden>{{ icon('archive') }}Download Gallery (ZIP)</button>
+            <button type="button" class="btn btn-primary btn-sm" id="gal-run-btn">{{ icon('play') }}Generate Rank Gallery</button>
+          </div>
         </div>
         <div class="panel-body small muted">
           Preview thumbnails are bounded for memory safety while every MSE, RMSE, PSNR, SSIM and energy metric is computed at the full processed resolution.
@@ -502,7 +506,7 @@
   </div>
 
   <!-- TAB 5: Lightweight Image Utilities -->
-  <div id="pane-mode-util" role="tabpanel" aria-labelledby="tab-mode-util" hidden>
+  <div id="pane-mode-util" role="tabpanel" aria-labelledby="tab-mode-util" {% if not is_util %}hidden{% endif %}>
     <div class="stack">
       <section class="panel">
         <div class="panel-head">

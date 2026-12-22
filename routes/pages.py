@@ -28,6 +28,16 @@ PAGES = {
                         "Rebuild Fashion-MNIST images from a handful of principal components and see exactly what was lost.", True),
     "/image-compression": ("image_compression.html", "image_compression", "Image compression studio",
                            "Upload any photograph and compress it with exact truncated SVD, or compare against the 28×28 Fashion-MNIST PCA model.", True),
+    "/image-utilities": ("image_compression.html", "image_utilities", "Image utilities",
+                         "Convert formats (PNG/JPEG/WebP), grayscale, resize, EXIF auto-orient, and strip metadata in memory.", True),
+    "/image-restoration": ("image_restoration.html", "image_restoration", "Image restoration studio",
+                           "Deblur, denoise, auto-enhance, color-correct, restore old photos/documents, upscale, and batch process images in memory.", True),
+    "/image-enhancement": ("image_restoration.html", "image_enhancement", "Image enhancement",
+                           "Auto-enhance exposure, contrast, CLAHE, white balance, shadows, highlights, old photographs, and documents.", True),
+    "/image-upscaling": ("image_restoration.html", "image_upscaling", "Image upscaling",
+                         "Enlarge images with Bicubic or Lanczos interpolation and optional controlled edge sharpening.", True),
+    "/experiments": ("experiments.html", "experiments", "Experiments & reports",
+                     "Review, compare, delete, and export metadata-only experiment history stored locally in your browser.", False),
     "/custom": ("upload.html", "custom", "Custom dataset analysis",
                 "Upload a CSV and reduce it with PCA, t-SNE or UMAP. The file is processed in memory and never stored.", True),
     "/learn": ("learn.html", "learn", "Learn dimensionality reduction",
@@ -42,6 +52,14 @@ ROOT = Path(__file__).resolve().parents[1]
 def _make_view(template: str, active: str, title: str, lead: str, plotly: bool):
     def view():
         extra = {"snippets": code_snippets()} if active == "learn" else {}
+        if active == "image_enhancement":
+            extra["initial_tool"] = "color"
+        elif active == "image_upscaling":
+            extra["initial_tool"] = "upscale"
+        elif active == "image_restoration":
+            extra["initial_tool"] = "clarity"
+        elif active == "image_utilities":
+            extra["initial_studio_tab"] = "util"
         return render_template(template, active=active, page_title=title, page_lead=lead, needs_plotly=plotly, **extra)
     view.__name__ = f"page_{active}"
     return view

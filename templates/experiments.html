@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block head_actions %}
+  <span class="badge na">Browser localStorage · metadata only</span>
+{% endblock %}
+{% block content %}
+<div class="stack">
+  <div class="notice info" role="note">
+    {{ icon('info') }}
+    <div>
+      <p style="margin:0">Experiment history is stored <strong>only locally in your browser</strong> (max 25 runs). Uploaded photographs, filenames, CSV contents, and reconstructed image bytes are <strong>never</strong> saved here or on the server.</p>
+    </div>
+  </div>
+
+  <div id="exp-history-host"></div>
+
+  <section class="panel" aria-labelledby="exp-guide-title">
+    <div class="panel-head"><h2 id="exp-guide-title">Printable reports &amp; quick launch</h2><span class="sub">PDF via browser Print dialog</span></div>
+    <div class="panel-body stack" style="gap:12px">
+      <p class="small muted" style="margin:0">Each lab produces a standalone printable report (with branding, parameters, preprocessing details, metrics, previews where available, methodology, and limitations) without any server-side browser bloat. Open any lab below to run an experiment and generate its report or download its ZIP bundle.</p>
+      <div class="lab-links">
+        <a class="lab-link" href="{{ url_for('pages.page_image_restoration') }}">{{ icon('wand') }}<b>Image Restoration Studio</b><span>Deblur, denoise, Auto Enhance, upscale, color, old photo/docs, batch &amp; Demo Lab.</span></a>
+        <a class="lab-link" href="{{ url_for('pages.page_image_compression') }}">{{ icon('sliders') }}<b>Image Compression Studio</b><span>SVD, Auto Rank Advisor, multi-rank gallery, PCA vs SVD &amp; target file size.</span></a>
+        <a class="lab-link" href="{{ url_for('pages.page_pca') }}">{{ icon('layers') }}<b>PCA Laboratory</b><span>Scree plots, full-component CSV streaming exports &amp; printable reports.</span></a>
+        <a class="lab-link" href="{{ url_for('pages.page_comparison') }}">{{ icon('columns') }}<b>Algorithm Comparison</b><span>Compare PCA, t-SNE &amp; optional UMAP on identical samples &amp; seeds.</span></a>
+      </div>
+    </div>
+  </section>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/experiments.js', v=app_version) }}"></script>{% endblock %}

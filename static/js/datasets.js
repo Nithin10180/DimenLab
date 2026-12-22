@@ -1,6 +1,7 @@
-import { $, $$, clear, debounce, emptyState, errorNotice, fmt, h, initTabs, kpiStrip, kvList, table } from "./app.js";
+import { $, $$, clear, debounce, emptyState, errorNotice, fmt, h, initTabs, kpiStrip, kvList, table, toast } from "./app.js";
 import { apiGet } from "./api.js";
 import { bar, classColor, heat, hist, resizeAll } from "./charts.js";
+import { buildFilename, downloadCsv, downloadJson } from "./downloads.js";
 import { datasetInfo } from "./lab.js";
 
 const form = $("#ds-controls");
@@ -188,6 +189,22 @@ async function changeDataset(id) {
   buildClassChips(info, meta.class_names);
   load();
 }
+
+$("#ds-dl-summary")?.addEventListener("click", () => {
+  if (!S.summary) return toast("Dataset summary not loaded yet.", "warn");
+  downloadJson({ ...S.summary, sample_images: undefined, class_mean_images: undefined }, buildFilename("Dataset", `${S.summary.id}_Summary`, "", "json"));
+  toast("Saved dataset summary JSON.", "success");
+});
+$("#ds-dl-preview")?.addEventListener("click", async () => {
+  try {
+    const q = currentArgs(); q.set("sample", String(Math.min(Number(sampleEl.value), 100)));
+    const d = (await apiGet(`/api/datasets/${encodeURIComponent(S.dataset)}/preview?${q}`)).data;
+    downloadCsv(d.columns, d.rows, buildFilename("Dataset", `${S.dataset}_Preview`, `${d.rows.length}rows`, "csv"));
+    toast(`Saved ${d.rows.length}-row preview CSV.`, "success");
+  } catch (err) {
+    toast(err?.message || "Could not export preview CSV.", "error");
+  }
+});
 
 (async () => {
   try {

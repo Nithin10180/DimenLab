@@ -11,6 +11,7 @@ import { $, $$, clear, config, errorNotice, exportBar, fmt, h, icon, initTabs, k
 import { apiGet, apiPost, dataUriToBlob, downloadCompressedNpz, saveBlob } from "./api.js";
 import { bar, lines, resizeAll, seriesColor } from "./charts.js";
 import { addHistory, renderHistoryPanel, renderInterpretation } from "./history.js";
+import { buildFilename, downloadClientZip, downloadDataUri } from "./downloads.js";
 
 const MAX_BYTES = config.max_image_upload_bytes ?? 4 * 1024 * 1024;
 const MAX_DIM = config.max_image_dimension ?? 512;
@@ -135,7 +136,7 @@ const historyCtrl = renderHistoryPanel($("#ic-history"), {
 });
 
 // ------------------------------------------------------------------ tabs
-initTabs($("#studio-mode-tabs"), () => {
+const studioTabs = initTabs($("#studio-mode-tabs"), () => {
   resizeAll(document);
 });
 initTabs($("#ic-view-tabs"), () => { if (S.result) resizeAll(el.output); });
@@ -783,18 +784,51 @@ function renderGallery(d, warnings) {
         h("span", { text: `SSIM ${it.ssim.toFixed(3)}` }),
         h("span", { text: `E ${it.retained_energy_pct.toFixed(1)}%` }),
         h("span", { text: `${fmtBytes(it.low_rank_float32_bytes)}` })),
-      h("button", {
-        type: "button", class: "btn btn-sm", style: "margin-top:4px",
-        onclick: () => {
-          const svdRadio = $('input[name="method"][value="svd"]', el.form);
-          if (svdRadio) svdRadio.checked = true;
-          setRankMode("manual");
-          syncMethodUI();
-          setRank(it.rank);
-          $("#tab-mode-single").click();
-          toast(`Loaded rank k=${it.rank} into Studio controls.`, "info");
-        },
-      }, "Open in Studio")))));
+      h("div", { class: "btn-row", style: "margin-top:4px;gap:4px" },
+        h("button", {
+          type: "button", class: "btn btn-sm",
+          onclick: () => {
+            const svdRadio = $('input[name="method"][value="svd"]', el.form);
+            if (svdRadio) svdRadio.checked = true;
+            setRankMode("manual");
+            syncMethodUI();
+            setRank(it.rank);
+            $("#tab-mode-single").click();
+            toast(`Loaded rank k=${it.rank} into Studio controls.`, "info");
+          },
+        }, "Studio"),
+        h("button", {
+          type: "button", class: "btn btn-sm",
+          onclick: () => {
+            downloadDataUri(it.preview, buildFilename("SVD", `Rank${it.rank}`, `${d.dimensions.processed.width}x${d.dimensions.processed.height}`, "png"));
+            toast(`Saved rank k=${it.rank} PNG.`, "success");
+          },
+        }, icon("download"), "PNG"))))));
+
+  const galZipBtn = $("#gal-zip-btn");
+  if (galZipBtn) {
+    galZipBtn.hidden = false;
+    galZipBtn.onclick = async () => {
+      galZipBtn.disabled = true;
+      try {
+        const dims = `${d.dimensions.processed.width}x${d.dimensions.processed.height}`;
+        const entries = d.items.map((it) => ({
+          filename: buildFilename("SVD", `Rank${it.rank}`, dims, "png"),
+          dataUri: it.preview,
+        }));
+        entries.push({
+          filename: buildFilename("SVD_Gallery", "Metrics", dims, "json"),
+          text: JSON.stringify({ dimensions: d.dimensions, rank_summary: d.rank_summary, charts: d.charts }, null, 2),
+        });
+        const saved = await downloadClientZip(entries, buildFilename("SVD_Gallery", `${d.items.length}Ranks`, dims, "zip"));
+        toast(`Saved ${saved} (${entries.length} files)`, "success");
+      } catch (err) {
+        toast(err?.message || "Gallery ZIP failed.", "error");
+      } finally {
+        galZipBtn.disabled = false;
+      }
+    };
+  }
 
   // Sync slider selectors
   const lSel = $("#gal-left-sel"), rSel = $("#gal-right-sel");
@@ -1046,3 +1080,7 @@ function renderUtility(d, warnings) {
 // Init
 syncMethodUI();
 loadSamples();
+const studioRoot = $("#ic-studio-root");
+if (studioRoot?.dataset?.initialTab === "util") {
+  studioTabs.select("pane-mode-util");
+}

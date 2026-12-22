@@ -173,6 +173,66 @@ export function exportBar(container, getResult, kinds = ["embedding_csv", "varia
       },
     }, icon(kind === "report" ? "printer" : "download"), label));
   }
+  // Universal chart snapshot & Download All (ZIP) actions on every lab export bar
+  const firstChart = () => [...document.querySelectorAll(".js-plotly-plot")].find((el) => el.offsetParent !== null && el.data);
+  row.append(h("button", {
+    type: "button", class: "btn btn-sm",
+    onclick: async (ev) => {
+      const ch = firstChart();
+      if (!ch) return toast("No rendered chart found on screen yet.", "warn");
+      const btn = ev.currentTarget; btn.disabled = true;
+      try {
+        const dl = await import("./downloads.js");
+        const uri = await dl.exportChartPngDataUri(ch, 1280, 720);
+        const algo = (getResult()?.algorithm || "chart").replace(/[^a-z0-9_-]/gi, "_");
+        dl.downloadDataUri(uri, dl.buildFilename(algo, "Chart", "1280x720", "png"));
+        toast("Saved chart PNG snapshot.", "success");
+      } catch (err) { toast(err.message, "error"); } finally { btn.disabled = false; }
+    },
+  }, icon("image"), "Chart PNG"));
+  row.append(h("button", {
+    type: "button", class: "btn btn-sm",
+    onclick: async (ev) => {
+      const ch = firstChart();
+      if (!ch) return toast("No rendered chart found on screen yet.", "warn");
+      const btn = ev.currentTarget; btn.disabled = true;
+      try {
+        const dl = await import("./downloads.js");
+        const algo = (getResult()?.algorithm || "DimenLab").replace(/[^a-z0-9_-]/gi, "_");
+        const html = await dl.buildStandaloneChartHtml(ch, `DimenLab — ${algo}`);
+        dl.downloadText(html, dl.buildFilename(algo, "Chart", "offline", "html"), "text/html;charset=utf-8");
+        toast("Saved offline standalone HTML chart.", "success");
+      } catch (err) { toast(err.message, "error"); } finally { btn.disabled = false; }
+    },
+  }, icon("file"), "Chart HTML"));
+  row.append(h("button", {
+    type: "button", class: "btn btn-sm btn-accent",
+    onclick: async (ev) => {
+      const result = getResult();
+      if (!result) return toast("Nothing to package yet. Run an analysis first.", "warn");
+      const btn = ev.currentTarget; btn.disabled = true;
+      try {
+        const dl = await import("./downloads.js");
+        const algo = String(result.algorithm || "Experiment").replace(/[^a-z0-9_-]/gi, "_");
+        const entries = [{ filename: `${algo}_result.json`, text: JSON.stringify({ ...result, images: undefined }, null, 2) }];
+        if (result.images?.reconstruction_download_png || result.images?.reconstruction) {
+          entries.push({ filename: dl.buildFilename(algo, "Reconstruction", "", "png"), dataUri: result.images.reconstruction_download_png || result.images.reconstruction });
+        }
+        if (result.images?.error_heatmap) {
+          entries.push({ filename: dl.buildFilename(algo, "ErrorHeatmap", "", "png"), dataUri: result.images.error_heatmap });
+        }
+        const ch = firstChart();
+        if (ch) {
+          try {
+            entries.push({ filename: `${algo}_chart.png`, dataUri: await dl.exportChartPngDataUri(ch, 1280, 720) });
+          } catch { /* chart export optional */ }
+        }
+        const saved = await dl.downloadClientZip(entries, `DimenLab_${algo}_All_Results.zip`);
+        toast(`Saved ${saved} (${entries.length} files)`, "success");
+      } catch (err) { toast(err.message, "error"); } finally { btn.disabled = false; }
+    },
+  }, icon("archive"), "Download All (ZIP)"));
+
   clear(container).append(h("section", { class: "panel" },
     h("div", { class: "panel-head" }, h("h2", { text: "Export this result" }),
       h("span", { class: "sub", text: "Files include row ids, labels, parameters, seed, timing and whether the result was live or precomputed." })),
@@ -228,7 +288,7 @@ function initShell() {
     document.dispatchEvent(new CustomEvent("dimenlab:theme", { detail: next }));
   });
 
-  const sidebar = $("#sidebar"), btn = $("#nav-toggle"), scrim = $("#scrim");
+  const sidebar = $("#sidebar"), btn = $("#nav-toggle"), closeBtn = $("#nav-close"), scrim = $("#scrim");
   const setOpen = (open) => {
     sidebar.classList.toggle("open", open);
     scrim.hidden = !open;
@@ -236,6 +296,7 @@ function initShell() {
     btn.setAttribute("aria-label", open ? "Close navigation" : "Open navigation");
   };
   btn?.addEventListener("click", () => setOpen(!sidebar.classList.contains("open")));
+  closeBtn?.addEventListener("click", () => { setOpen(false); btn?.focus(); });
   scrim?.addEventListener("click", () => { setOpen(false); btn?.focus(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && sidebar.classList.contains("open")) { setOpen(false); btn?.focus(); } });
   $$(".nav a").forEach((a) => a.addEventListener("click", () => setOpen(false)));

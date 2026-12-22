@@ -19,21 +19,38 @@
   {% include "_icons.html" %}
   <div class="app">
     <aside class="sidebar" id="sidebar" aria-label="Primary">
-      <a class="brand" href="{{ url_for('pages.page_home') }}">
-        <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
-          <rect x=".5" y=".5" width="31" height="31" rx="7" fill="var(--panel-2)" stroke="var(--border-strong)"/>
-          <g stroke="var(--text-3)" stroke-width="1" fill="none"><path d="M8 9 23 16M8 14l15 2M8 19l15-3M8 24l15-8"/></g>
-          <g fill="var(--text-2)"><circle cx="8" cy="9" r="1.8"/><circle cx="8" cy="14" r="1.8"/><circle cx="8" cy="19" r="1.8"/><circle cx="8" cy="24" r="1.8"/></g>
-          <circle cx="23" cy="16" r="3.4" fill="var(--accent)"/>
-        </svg>
-        <span class="brand-name">DimenLab<span class="brand-sub">ML &amp; Compression Studio</span></span>
-      </a>
+      <div class="sidebar-head">
+        <a class="brand" href="{{ url_for('pages.page_home') }}">
+          <svg class="brand-mark" viewBox="0 0 32 32" aria-hidden="true">
+            <rect x=".5" y=".5" width="31" height="31" rx="7" fill="var(--panel-2)" stroke="var(--border-strong)"/>
+            <g stroke="var(--text-3)" stroke-width="1" fill="none"><path d="M8 9 23 16M8 14l15 2M8 19l15-3M8 24l15-8"/></g>
+            <g fill="var(--text-2)"><circle cx="8" cy="9" r="1.8"/><circle cx="8" cy="14" r="1.8"/><circle cx="8" cy="19" r="1.8"/><circle cx="8" cy="24" r="1.8"/></g>
+            <circle cx="23" cy="16" r="3.4" fill="var(--accent)"/>
+          </svg>
+          <span class="brand-name">DimenLab<span class="brand-sub">ML &amp; Image Studio</span></span>
+        </a>
+        <button type="button" class="btn btn-icon btn-ghost sidebar-close" id="nav-close" aria-label="Close navigation">{{ icon('x') }}</button>
+      </div>
       <nav aria-label="Main navigation">
-        <ul class="nav">
-          {% for item in nav %}
-          <li><a href="{{ item.href }}" {% if item.id == active %}aria-current="page"{% endif %}>{{ icon(item.icon) }}<span>{{ item.label }}</span>{% if item.badge %}<span class="tag">{{ item.badge }}</span>{% endif %}</a></li>
-          {% endfor %}
-        </ul>
+        {% for grp in nav_groups %}
+          {% if grp.label %}
+            {% set grp_ids = grp['items']|map(attribute='id')|list %}
+            <details class="nav-group" {% if active in grp_ids or grp.id in ('ml', 'image') %}open{% endif %}>
+              <summary class="nav-group-summary"><span>{{ grp.label }}</span>{{ icon('chev-d') }}</summary>
+              <ul class="nav">
+                {% for item in grp['items'] %}
+                <li><a href="{{ item.href }}" {% if item.id == active %}aria-current="page"{% endif %}>{{ icon(item.icon) }}<span>{{ item.label }}</span>{% if item.badge %}<span class="tag">{{ item.badge }}</span>{% endif %}</a></li>
+                {% endfor %}
+              </ul>
+            </details>
+          {% else %}
+            <ul class="nav nav-top">
+              {% for item in grp['items'] %}
+              <li><a href="{{ item.href }}" {% if item.id == active %}aria-current="page"{% endif %}>{{ icon(item.icon) }}<span>{{ item.label }}</span>{% if item.badge %}<span class="tag">{{ item.badge }}</span>{% endif %}</a></li>
+              {% endfor %}
+            </ul>
+          {% endif %}
+        {% endfor %}
       </nav>
       <div class="sidebar-foot">
         <div class="row">

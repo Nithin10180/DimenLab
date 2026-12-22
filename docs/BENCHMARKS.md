@@ -83,3 +83,22 @@ Measured on 2026-12-20 (Windows 11, Python 3.12.10, `DIMENLAB_CPU_THREADS=1`), *
 
 > **Why `render` `max_image_pixels` was lowered from `20M` to `9M`:** a 12 MP (`4000×3000`) JPEG codec search spiked to 425.8 MB peak RSS on Windows. Capping `render` at `9M` px (`6000` raw side) still covers full **4K UHD (`3840×2160`)** photos while reducing peak RSS to **339.5 MB** (~170 MB headroom under 512 MB). Note that Linux/Gunicorn memory overhead differs from Windows — verify on the deployed host.
 
+## DimenLab v3.0.0 Image Restoration Studio Benchmarks (Windows 11)
+
+Measured on 2026-12-22 (Windows 11, Python 3.12.10, `DIMENLAB_CPU_THREADS=1`), **one clean Python subprocess per workload** (`WorkingSetSize` / `PeakWorkingSetSize`, `float32` processing on `render` profile):
+
+| Workload | Profile | Dimensions | Seconds | Steady RSS (MB) | Peak RSS (MB) | HTTP |
+|---|---|---|---:|---:|---:|---:|
+| Wiener deconvolution (Gaussian) | `render` | `1024×768` RGB | 1.543 | 166.7 | 276.2 | 200 |
+| Richardson-Lucy (12 iterations) | `render` | `1024×768` RGB | 2.971 | 168.1 | 277.4 | 200 |
+| Bilateral denoise (`medium`) | `render` | `1024×768` RGB | 5.912 | 167.5 | 276.9 | 200 |
+| Non-Local Means denoise (`medium`) | `render` | `512×384` RGB | 0.771 | 157.0 | 183.8 | 200 |
+| Lanczos upscale `2×` + mild sharpen | `render` | `1024×768 → 2048×1536` (3.15 MP) | 5.828 | 172.9 | **395.5** | 200 |
+| Lanczos upscale `4×` + mild sharpen | `render` | `500×400 → 2000×1600` (3.20 MP) | 3.506 | 166.8 | 379.5 | 200 |
+| Rule-based Auto Enhance | `render` | `1024×768` RGB | 2.259 | 166.9 | 276.4 | 200 |
+| Document cleanup + adaptive thresh + perspective warp | `render` | `1024×768` RGB → L | 1.189 | 159.9 | 230.1 | 200 |
+| Sequential batch (`4 × Auto Enhance`) | `render` | `4 × 640×480` RGB | 3.689 total | 160.5 | 207.0 | 200 |
+
+- Every measured `render`-profile restoration workload completes well within 6 s and under 400 MB peak RSS on Windows 11, with **zero memory accumulation** across the 4-image sequential batch (160.5 MB steady RSS).
+- Why `max_output_pixels` is capped at `4_000_000` (4 MP) on `render`: a 3.2 MP upscale already peaks at 379–395 MB RSS because float32 buffers + PNG encoding coexist briefly in memory. Linux/Gunicorn overhead differs from Windows — verify on the deployed Render host before increasing limits.
+

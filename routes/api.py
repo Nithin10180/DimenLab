@@ -19,10 +19,11 @@ from werkzeug.datastructures import FileStorage
 from werkzeug.utils import secure_filename
 
 from config import APP_VERSION, Config
-from services import comparison, datasets, demos, exports, image_compression, image_studio_ext, pca_service, reconstruction, tsne_service, umap_service
+from services import comparison, datasets, demos, exports, image_compression, image_restoration, image_studio_ext, pca_service, reconstruction, tsne_service, umap_service
+from utils.download_zip import build_zip_bytes
 from utils.errors import ApiError, UnsupportedMediaError, ValidationError
 from utils.serialization import fail, ok
-from utils.validators import get_bool, get_dataset_id, get_int, get_int_list, validate_csv_upload
+from utils.validators import get_bool, get_choice, get_dataset_id, get_float, get_int, get_int_list, validate_csv_upload
 
 bp = Blueprint("api", __name__, url_prefix="/api")
 
@@ -358,7 +359,155 @@ def image_utility_endpoint() -> Response:
     return ok(data, meta, run_warnings)
 
 
+# ------------------------------------------------------------------ restoration (v3.0.0)
+@bp.get("/restore/capabilities")
+def restore_capabilities() -> Response:
+    return ok(image_restoration.capabilities(cfg()))
+
+
+@bp.post("/restore/analyze")
+def restore_analyze_endpoint() -> Response:
+    """Compute genuine no-reference diagnostics & conservative auto-enhance plan (never stored/logged)."""
+    _throttle()
+    filename, raw, _params, is_sample = _read_image_input()
+    c = cfg()
+    started = time.perf_counter()
+    with svc().slot.acquire():
+        data, run_warnings = image_restoration.analyze_upload(filename, raw, c)
+    return ok(data, {"mode": "live", "cache_hit": False, "elapsed_seconds": round(time.perf_counter() - started, 4), "is_sample": is_sample}, run_warnings)
+
+
+@bp.post("/restore/apply")
+def restore_apply_endpoint() -> Response:
+    """Apply a bounded restoration/enhancement/upscale pipeline (never cached, logged, or spooled to disk)."""
+    _throttle()
+    filename, raw, params, is_sample = _read_image_input()
+    c = cfg()
+    pipeline = params.get("pipeline")
+    if isinstance(pipeline, str):
+        try:
+            pipeline = json.loads(pipeline)
+        except json.JSONDecodeError:
+            raise ApiError("'pipeline' must be a valid JSON array.", code="invalid_json", status=400) from None
+    auto = get_bool(params, "auto", False)
+    out_fmt = get_choice(params, "output_format", "png", image_restoration.OUTPUT_FORMATS)
+    quality = get_int(params, "quality", 92, 10, 100)
+    started = time.perf_counter()
+    with svc().slot.acquire():
+        data, run_warnings = image_restoration.run_restoration(
+            filename, raw, c, pipeline=pipeline, auto=auto, output_format=out_fmt, quality=quality
+        )
+    meta = {
+        "mode": "live",
+        "cache_hit": False,
+        "elapsed_seconds": round(time.perf_counter() - started, 4),
+        "is_sample": is_sample,
+        "auto": auto,
+        "output_format": out_fmt,
+    }
+    return ok(data, meta, run_warnings)
+
+
+@bp.post("/restore/clarity")
+def restore_clarity_endpoint() -> Response:
+    """One-click subject-masked, anti-halo Restore Clarity (natural / balanced / strong / optional ai)."""
+    _throttle()
+    filename, raw, params, is_sample = _read_image_input()
+    c = cfg()
+    mode = get_choice(params, "mode", "natural", image_restoration.CLARITY_MODES)
+    out_fmt = get_choice(params, "output_format", "png", image_restoration.OUTPUT_FORMATS)
+    quality = get_int(params, "quality", 92, 10, 100)
+    started = time.perf_counter()
+    with svc().slot.acquire():
+        data, run_warnings = image_restoration.run_restoration(
+            filename, raw, c, pipeline=[{"op": "clarity", "mode": mode}], output_format=out_fmt, quality=quality
+        )
+    meta = {
+        "mode": "live",
+        "cache_hit": False,
+        "elapsed_seconds": round(time.perf_counter() - started, 4),
+        "is_sample": is_sample,
+        "clarity_mode": mode,
+        "output_format": out_fmt,
+    }
+    return ok(data, meta, run_warnings)
+
+
+@bp.post("/restore/auto")
+def restore_auto_endpoint() -> Response:
+    """One-click conservative rule-based Auto Enhance."""
+    _throttle()
+    filename, raw, params, is_sample = _read_image_input()
+    c = cfg()
+    out_fmt = get_choice(params, "output_format", "png", image_restoration.OUTPUT_FORMATS)
+    quality = get_int(params, "quality", 92, 10, 100)
+    started = time.perf_counter()
+    with svc().slot.acquire():
+        data, run_warnings = image_restoration.run_restoration(
+            filename, raw, c, auto=True, output_format=out_fmt, quality=quality
+        )
+    meta = {
+        "mode": "live",
+        "cache_hit": False,
+        "elapsed_seconds": round(time.perf_counter() - started, 4),
+        "is_sample": is_sample,
+        "auto": True,
+        "output_format": out_fmt,
+    }
+    return ok(data, meta, run_warnings)
+
+
+@bp.post("/restore/demo")
+def restore_demo_endpoint() -> Response:
+    """Synthetic degradation demo: clean sample -> blur/noise -> restore -> full-reference MSE/PSNR/SSIM."""
+    _throttle()
+    params = request.get_json(silent=True)
+    if not isinstance(params, dict):
+        raise ApiError("Request body must be a JSON object.", code="invalid_json", status=400)
+    c = cfg()
+    sample_id = str(params.get("sample_id") or "cat")
+    blur_type = get_choice(params, "blur_type", "gaussian", image_restoration.BLUR_TYPES)
+    blur_radius = get_float(params, "blur_radius", 1.6, 0.5, 4.0)
+    motion_length = get_int(params, "motion_length", 11, 3, 25)
+    motion_angle = get_float(params, "motion_angle", 0.0, 0.0, 180.0)
+    noise_sigma = get_float(params, "noise_sigma", 0.01, 0.0, 0.08)
+    restore_method = get_choice(params, "restore_method", "wiener", image_restoration.DEBLUR_METHODS)
+    regularization = get_float(params, "regularization", 0.02, 0.0005, 0.5)
+    iterations = get_int(params, "iterations", 12, 1, c.max_restore_iterations)
+    started = time.perf_counter()
+    with svc().slot.acquire():
+        data = image_restoration.run_synthetic_restoration_demo(
+            sample_id,
+            c,
+            blur_type=blur_type,
+            blur_radius=blur_radius,
+            motion_length=motion_length,
+            motion_angle=motion_angle,
+            noise_sigma=noise_sigma,
+            restore_method=restore_method,
+            regularization=regularization,
+            iterations=iterations,
+        )
+    return ok(data, {"mode": "live", "cache_hit": False, "elapsed_seconds": round(time.perf_counter() - started, 4)})
+
+
 # ------------------------------------------------------------------------ other
+@bp.post("/export/zip")
+def export_zip_endpoint() -> Response:
+    """Assemble validated in-memory outputs into a downloadable ZIP archive."""
+    _throttle()
+    params = request.get_json(silent=True)
+    if not isinstance(params, dict):
+        raise ApiError("Request body must be a JSON object.", code="invalid_json", status=400)
+    archive_name = str(params.get("archive_name") or "DimenLab_Results")
+    payload, out_name = build_zip_bytes(params.get("files"), archive_name=archive_name)
+    resp = Response(payload, mimetype="application/zip")
+    resp.headers["Content-Disposition"] = f'attachment; filename="{out_name}"'
+    resp.headers["Cache-Control"] = "no-store"
+    resp.headers["X-Content-Type-Options"] = "nosniff"
+    return resp
+
+
 @bp.post("/export/pca_full_csv")
 def export_pca_full_csv() -> Response:
     """Stream all K transformed PCA components (e.g. all 120 PCs) without echoing large matrices via JSON."""

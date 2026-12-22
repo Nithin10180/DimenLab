@@ -40,7 +40,7 @@ jobs:
           done
           curl -fsS http://127.0.0.1:10055/api/health
           echo
-          for path in "/" "/image-compression" "/pca" "/learn" "/api/images/samples"; do
+          for path in "/" "/image-compression" "/image-restoration" "/image-enhancement" "/image-upscaling" "/image-utilities" "/experiments" "/pca" "/learn" "/api/images/samples" "/api/restore/capabilities"; do
             code=$(curl -sS -o /dev/null -w "%{http_code}" "http://127.0.0.1:10055${path}")
             echo "GET ${path} -> ${code}"
             test "$code" -eq 200

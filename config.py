@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import Any
 
 BASE_DIR = Path(__file__).resolve().parent
-APP_VERSION = "2.0.0"
+APP_VERSION = "3.0.0"
 
 # Per-profile defaults. Keys map 1:1 to Config fields / DIMENLAB_<KEY> env vars.
 # scikit-learn's TSNE spends its first 250 iterations on early exaggeration; with max_iter <= 250 the real
@@ -47,6 +47,11 @@ PROFILES: dict[str, dict[str, Any]] = {
         "max_svd_rank": 512,
         "max_gallery_ranks": 8,
         "max_gallery_preview_dim": 220,
+        "max_restore_dimension": 1024,
+        "max_output_pixels": 4_000_000,
+        "max_restore_iterations": 30,
+        "max_batch_images": 8,
+        "max_processing_seconds": 25,
         "cpu_threads": 1,
         "cache_max_entries": 16,
         "rate_limit_per_minute": 30,
@@ -71,6 +76,11 @@ PROFILES: dict[str, dict[str, Any]] = {
         "max_svd_rank": 1024,
         "max_gallery_ranks": 8,
         "max_gallery_preview_dim": 260,
+        "max_restore_dimension": 2048,
+        "max_output_pixels": 16_000_000,
+        "max_restore_iterations": 60,
+        "max_batch_images": 24,
+        "max_processing_seconds": 60,
         "cpu_threads": 2,
         "cache_max_entries": 32,
         "rate_limit_per_minute": 120,
@@ -131,6 +141,11 @@ class Config:
     max_svd_rank: int
     max_gallery_ranks: int
     max_gallery_preview_dim: int
+    max_restore_dimension: int
+    max_output_pixels: int
+    max_restore_iterations: int
+    max_batch_images: int
+    max_processing_seconds: int
     cpu_threads: int
     cache_max_entries: int
     rate_limit_per_minute: int
@@ -178,6 +193,11 @@ class Config:
             "max_svd_rank": self.max_svd_rank,
             "max_gallery_ranks": self.max_gallery_ranks,
             "max_gallery_preview_dim": self.max_gallery_preview_dim,
+            "max_restore_dimension": self.max_restore_dimension,
+            "max_output_pixels": self.max_output_pixels,
+            "max_restore_iterations": self.max_restore_iterations,
+            "max_batch_images": self.max_batch_images,
+            "max_processing_seconds": self.max_processing_seconds,
         }
 
     @classmethod
@@ -214,6 +234,11 @@ class Config:
             max_svd_rank=_env_int("max_svd_rank", base["max_svd_rank"], minimum=1),
             max_gallery_ranks=_env_int("max_gallery_ranks", base["max_gallery_ranks"], minimum=2),
             max_gallery_preview_dim=_env_int("max_gallery_preview_dim", base["max_gallery_preview_dim"], minimum=64),
+            max_restore_dimension=_env_int("max_restore_dimension", base["max_restore_dimension"], minimum=64),
+            max_output_pixels=_env_int("max_output_pixels", base["max_output_pixels"], minimum=1024),
+            max_restore_iterations=_env_int("max_restore_iterations", base["max_restore_iterations"], minimum=1),
+            max_batch_images=_env_int("max_batch_images", base["max_batch_images"], minimum=1),
+            max_processing_seconds=_env_int("max_processing_seconds", base["max_processing_seconds"], minimum=5),
             cpu_threads=_env_int("cpu_threads", base["cpu_threads"]),
             cache_max_entries=_env_int("cache_max_entries", base["cache_max_entries"]),
             rate_limit_per_minute=_env_int("rate_limit_per_minute", base["rate_limit_per_minute"]),

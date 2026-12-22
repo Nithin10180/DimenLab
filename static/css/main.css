@@ -135,11 +135,26 @@ table { border-collapse: collapse; }
   position: sticky; top: 0; height: 100vh; overflow-y: auto; background: var(--sidebar); border-right: 1px solid var(--border);
   display: flex; flex-direction: column; padding: var(--s4) var(--s3); z-index: 40;
 }
+.sidebar-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.sidebar-head .sidebar-close { display: none; flex: none; margin-top: 2px; }
 .brand { display: flex; align-items: center; gap: 10px; padding: 6px 8px 18px; text-decoration: none; color: var(--text); }
 .brand-mark { width: 28px; height: 28px; flex: none; }
 .brand-name { font-weight: 600; font-size: 0.98rem; letter-spacing: -0.025em; line-height: 1.15; }
 .brand-sub { display: block; font-size: 0.7rem; color: var(--text-3); font-weight: 400; letter-spacing: 0; margin-top: 1px; }
 .nav { display: flex; flex-direction: column; gap: 2px; margin: 0; padding: 0; list-style: none; }
+.nav-top { margin-bottom: 8px; }
+.nav-group { margin-top: 8px; }
+.nav-group-summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px;
+  padding: 5px 10px; border-radius: var(--r-sm); cursor: pointer; list-style: none;
+  font-size: 0.71rem; font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em;
+  color: var(--text-3); user-select: none; transition: color 0.12s, background 0.12s;
+}
+.nav-group-summary::-webkit-details-marker { display: none; }
+.nav-group-summary:hover { color: var(--text-2); background: var(--panel-2); }
+.nav-group-summary .icon { width: 1.05em; height: 1.05em; transition: transform 0.16s var(--ease); }
+.nav-group[open] > .nav-group-summary .icon { transform: rotate(180deg); }
+.nav-group > .nav { margin-top: 3px; padding-left: 2px; }
 .nav a {
   display: flex; align-items: center; gap: 10px; padding: 7px 10px; border-radius: var(--r); color: var(--text-2);
   text-decoration: none; font-weight: 500; font-size: 0.855rem; transition: background 0.12s var(--ease), color 0.12s var(--ease);
@@ -197,7 +212,7 @@ input[type="number"], input[type="text"], select, textarea {
 input[type="number"]:focus, input[type="text"]:focus, select:focus, textarea:focus {
   outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-soft);
 }
-select { appearance: none; padding-right: 30px; background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'><path d='M1 1l5 5 5-5' fill='none' stroke='%23667085' stroke-width='1.75' stroke-linecap='round' stroke-linejoin='round'/></svg>"); background-repeat: no-repeat; background-position: right 10px center; }
+select { padding-right: 11px; cursor: pointer; }
 input:hover, select:hover { border-color: var(--text-3); }
 input.invalid, select.invalid { border-color: var(--danger); }
 input[type="range"] { width: 100%; accent-color: var(--accent); margin: 4px 0; cursor: pointer; }

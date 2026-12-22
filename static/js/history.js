@@ -222,7 +222,7 @@ export function renderHistoryPanel(target, { filterAlgo = null, onRestore = null
         h("td", {}, cb),
         h("td", { class: "mono small faint", text: timeStr }),
         h("td", {}, h("strong", { text: it.label }), h("div", { class: "small faint mono", text: `${it.input_dims} → ${it.output_dims}` })),
-        h("td", { class: "small mono", text: metricSummary }),
+        h("td", { class: "small mono", style: "white-space:normal;max-width:300px;word-break:break-word", text: metricSummary }),
         h("td", { class: "num mono small", text: it.duration_s !== null ? fmt.sec(it.duration_s) : "—" }),
         h("td", { class: "num" },
           h("div", { class: "btn-row", style: "justify-content:flex-end;gap:6px" },

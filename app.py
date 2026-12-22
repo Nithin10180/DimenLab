@@ -26,19 +26,35 @@ from utils.serialization import fail, new_request_id
 
 log = logging.getLogger("dimenlab")
 
-NAV = [
-    {"id": "home", "href": "/", "label": "Dashboard", "icon": "home"},
-    {"id": "datasets", "href": "/datasets", "label": "Dataset Explorer", "icon": "database"},
-    {"id": "pca", "href": "/pca", "label": "PCA Laboratory", "icon": "layers"},
-    {"id": "tsne", "href": "/tsne", "label": "t-SNE Laboratory", "icon": "scatter"},
-    {"id": "umap", "href": "/umap", "label": "UMAP Laboratory", "icon": "network", "badge": "optional"},
-    {"id": "comparison", "href": "/comparison", "label": "Algorithm Comparison", "icon": "columns"},
-    {"id": "reconstruction", "href": "/reconstruction", "label": "Image Reconstruction", "icon": "image"},
-    {"id": "image_compression", "href": "/image-compression", "label": "Image Compression Studio", "icon": "sliders"},
-    {"id": "custom", "href": "/custom", "label": "Custom Dataset", "icon": "upload"},
-    {"id": "learn", "href": "/learn", "label": "Learn", "icon": "book"},
-    {"id": "about", "href": "/about", "label": "About", "icon": "info"},
+NAV_GROUPS = [
+    {"id": "top", "label": None, "items": [
+        {"id": "home", "href": "/", "label": "Dashboard", "icon": "home"},
+    ]},
+    {"id": "ml", "label": "Machine Learning Labs", "items": [
+        {"id": "datasets", "href": "/datasets", "label": "Dataset Explorer", "icon": "database"},
+        {"id": "pca", "href": "/pca", "label": "PCA", "icon": "layers"},
+        {"id": "tsne", "href": "/tsne", "label": "t-SNE", "icon": "scatter"},
+        {"id": "umap", "href": "/umap", "label": "UMAP", "icon": "network", "badge": "optional"},
+        {"id": "comparison", "href": "/comparison", "label": "Algorithm Comparison", "icon": "columns"},
+        {"id": "custom", "href": "/custom", "label": "Custom Dataset", "icon": "upload"},
+    ]},
+    {"id": "image", "label": "Image Studio", "items": [
+        {"id": "image_compression", "href": "/image-compression", "label": "Image Compression", "icon": "sliders"},
+        {"id": "image_restoration", "href": "/image-restoration", "label": "Image Restoration", "icon": "wand"},
+        {"id": "image_enhancement", "href": "/image-enhancement", "label": "Image Enhancement", "icon": "sparkles"},
+        {"id": "image_upscaling", "href": "/image-upscaling", "label": "Image Upscaling", "icon": "zoom"},
+        {"id": "image_utilities", "href": "/image-utilities", "label": "Image Utilities", "icon": "file"},
+        {"id": "reconstruction", "href": "/reconstruction", "label": "Image Reconstruction", "icon": "image"},
+    ]},
+    {"id": "exp", "label": "Experiments", "items": [
+        {"id": "experiments", "href": "/experiments", "label": "History & Reports", "icon": "history"},
+    ]},
+    {"id": "learn_g", "label": "Learn", "items": [
+        {"id": "learn", "href": "/learn", "label": "Interactive Math", "icon": "book"},
+        {"id": "about", "href": "/about", "label": "About", "icon": "info"},
+    ]},
 ]
+NAV = [item for grp in NAV_GROUPS for item in grp["items"]]
 
 CSP = ("default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; "
        "connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'")
@@ -87,7 +103,8 @@ def create_app(config: Config | None = None) -> Flask:
 
     @app.context_processor
     def inject_globals():
-        return {"nav": NAV, "app_version": APP_VERSION, "app_config": {**cfg.public_limits(), "umap_available": umap_service.is_available()},
+        return {"nav": NAV, "nav_groups": NAV_GROUPS, "app_version": APP_VERSION,
+                "app_config": {**cfg.public_limits(), "umap_available": umap_service.is_available()},
                 "dataset_options": [(k, v["name"]) for k, v in dataset_service.REGISTRY.items()]}
 
     @app.before_request

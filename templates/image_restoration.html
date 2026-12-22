@@ -1,0 +1,441 @@
+{% extends "base.html" %}
+{% from "_macros.html" import icon %}
+{% block head_actions %}
+  <div class="studio-head-meta">
+    <span class="badge live">In-memory processing</span>
+    <span class="badge na" id="rs-cap-badge">Classical CV (No AI API)</span>
+  </div>
+{% endblock %}
+{% block content %}
+<div class="stack" id="restore-root" data-initial-tool="{{ initial_tool|default('clarity') }}">
+  <div class="notice info" role="note" id="rs-neural-note" hidden>
+    {{ icon('info') }}
+    <div><p id="rs-neural-note-text"></p></div>
+  </div>
+
+  <!-- ================================================= 3-column desktop workspace -->
+  <div class="restore-workspace" id="rs-workspace">
+    <!-- LEFT: Tool & Adjustment Controls -->
+    <aside class="panel restore-sidebar" aria-label="Restoration tools">
+      <div class="restore-tools-scroll" role="tablist" aria-label="Image operations">
+        <button type="button" class="rtool-tab" role="tab" data-tool="clarity" aria-selected="true">Clarity</button>
+        <button type="button" class="rtool-tab" role="tab" data-tool="deblur" aria-selected="false">Deblur</button>
+        <button type="button" class="rtool-tab" role="tab" data-tool="auto" aria-selected="false">Auto</button>
+        <button type="button" class="rtool-tab" role="tab" data-tool="denoise" aria-selected="false">Denoise</button>
+        <button type="button" class="rtool-tab" role="tab" data-tool="upscale" aria-selected="false">Upscale</button>
+        <button type="button" class="rtool-tab" role="tab" data-tool="color" aria-selected="false">Color</button>
+        <button type="button" class="rtool-tab" role="tab" data-tool="old_doc" aria-selected="false">Old / Docs</button>
+        <button type="button" class="rtool-tab" role="tab" data-tool="batch" aria-selected="false">Batch</button>
+        <button type="button" class="rtool-tab" role="tab" data-tool="demo" aria-selected="false">Demo Lab</button>
+      </div>
+      <div class="panel-body stack" style="gap:12px" id="rs-controls-body">
+        <!-- Tool panel: RESTORE CLARITY (Recommended) -->
+        <div class="tool-pane stack" style="gap:10px" data-pane="clarity">
+          <p class="small muted" style="margin:0">Blind isotropic blur estimation + foreground-masked Wiener deconvolution + anti-halo clamping. Sharpens subjects while keeping smooth bokeh, colors, and backgrounds natural.</p>
+          <div class="method-cards" role="radiogroup" aria-label="Restore Clarity mode">
+            <label class="method-card">
+              <input type="radio" name="cl-mode" value="natural">
+              <div><strong>Natural restoration</strong><span>Subtle 3&times;3 anti-halo clarity (&sigma; &times; 0.88, &lambda;=0.048). Zero rim halos.</span></div>
+            </label>
+            <label class="method-card">
+              <input type="radio" name="cl-mode" value="balanced" checked>
+              <div><strong>Balanced restoration</strong><span>Multi-scale blind Wiener (5&times;5 anti-halo, &lambda;=0.022). Crisper feathers &amp; eyes.</span></div>
+            </label>
+            <label class="method-card">
+              <input type="radio" name="cl-mode" value="strong">
+              <div><strong>Strong restoration</strong><span>Maximum classical clarity (5&times;5 multi-scale, &lambda;=0.016). Check 100% zoom for rims.</span></div>
+            </label>
+            <label class="method-card" id="cl-ai-card">
+              <input type="radio" name="cl-mode" value="ai">
+              <div><strong>AI restoration <span class="tag" id="cl-ai-tag">checking&hellip;</span></strong><span>Optional local ONNX NAFNet (MIT) + 65% Multi-Scale Blind Wiener blend.</span></div>
+            </label>
+          </div>
+          <p class="small muted" id="cl-ai-hint" style="margin:0;overflow-wrap:anywhere" hidden></p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="cl-clarity-run">{{ icon('sparkles') }}Restore Clarity</button>
+            <button type="button" class="btn btn-sm" id="cl-clarity-queue">+ Chain</button>
+          </div>
+        </div>
+
+        <!-- Tool panel: DEBLUR -->
+        <div class="tool-pane stack" style="gap:10px" data-pane="deblur" hidden>
+          <div class="field">
+            <label for="db-preset">Preset</label>
+            <select id="db-preset">
+              <option value="none">Manual settings</option>
+              <option value="mild_blur">Mild blur</option>
+              <option value="moderate_blur">Moderate blur</option>
+              <option value="strong_blur">Strong blur</option>
+              <option value="motion_blur">Motion blur</option>
+              <option value="document_blur">Document blur</option>
+              <option value="auto">Automatic estimate</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="db-method">Method</label>
+            <select id="db-method">
+              <option value="wiener">Wiener deconvolution</option>
+              <option value="richardson_lucy">Richardson-Lucy deconvolution</option>
+              <option value="unsharp">Unsharp masking</option>
+              <option value="edge_sharpen">Controlled edge sharpening</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="db-blur-type">Blur model</label>
+            <select id="db-blur-type">
+              <option value="gaussian">Gaussian (out-of-focus / soft)</option>
+              <option value="motion">Motion (linear shake)</option>
+            </select>
+          </div>
+          <div class="field" id="db-gauss-fields">
+            <div class="field-head"><label for="db-radius">Blur radius (&sigma;)</label><output class="range-out" id="db-radius-out">1.5</output></div>
+            <input type="range" id="db-radius" min="0.4" max="5.0" step="0.1" value="1.5">
+            <div class="field-head" style="margin-top:6px"><label for="db-ksize">Kernel size (odd px)</label><output class="range-out" id="db-ksize-out">9</output></div>
+            <input type="range" id="db-ksize" min="3" max="25" step="2" value="9">
+          </div>
+          <div class="field" id="db-motion-fields" hidden>
+            <div class="field-head"><label for="db-mlen">Motion length (px)</label><output class="range-out" id="db-mlen-out">11</output></div>
+            <input type="range" id="db-mlen" min="3" max="31" step="2" value="11">
+            <div class="field-head" style="margin-top:6px"><label for="db-mangle">Direction angle (&deg;)</label><output class="range-out" id="db-mangle-out">0</output></div>
+            <input type="range" id="db-mangle" min="0" max="180" step="5" value="0">
+          </div>
+          <div class="field">
+            <div class="field-head"><label for="db-reg">Noise regularization (&lambda;)</label><output class="range-out" id="db-reg-out">0.02</output></div>
+            <input type="range" id="db-reg" min="0.001" max="0.4" step="0.001" value="0.02">
+          </div>
+          <div class="field" id="db-iter-field" hidden>
+            <div class="field-head"><label for="db-iters">RL iterations</label><output class="range-out" id="db-iters-out">12</output></div>
+            <input type="range" id="db-iters" min="1" max="{{ app_config.max_restore_iterations }}" step="1" value="12">
+          </div>
+          <div class="field">
+            <div class="field-head"><label for="db-strength">Strength / blend</label><output class="range-out" id="db-strength-out">1.0</output></div>
+            <input type="range" id="db-strength" min="0" max="2.5" step="0.05" value="1.0">
+          </div>
+          <p class="small muted" style="margin:0">Strong deconvolution may introduce ringing halos or amplify noise. It cannot perfectly recover missing information.</p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="db-apply">{{ icon('wand') }}Apply Deblur</button>
+            <button type="button" class="btn btn-sm" id="db-queue">+ Chain</button>
+          </div>
+        </div>
+
+        <!-- Tool panel: AUTO ENHANCE -->
+        <div class="tool-pane stack" style="gap:10px" data-pane="auto" hidden>
+          <p class="small muted" style="margin:0">Analyzes estimated blur, brightness, contrast, Immerkaer noise, resolution, edge strength, and color cast. Applies only conservative rule-based fixes (no AI model, no fake quality %).</p>
+          <button type="button" class="btn btn-primary" id="auto-run">{{ icon('sparkles') }}Auto Enhance</button>
+          <button type="button" class="btn btn-sm" id="auto-analyze">Analyze Only (Diagnostics)</button>
+        </div>
+
+        <!-- Tool panel: DENOISE -->
+        <div class="tool-pane stack" style="gap:10px" data-pane="denoise" hidden>
+          <div class="field">
+            <label for="dn-method">Filter</label>
+            <select id="dn-method">
+              <option value="bilateral">Bilateral (edge-preserving)</option>
+              <option value="nlm">Non-Local Means (texture-preserving)</option>
+              <option value="median">Median (salt-and-pepper)</option>
+              <option value="gaussian">Gaussian (fast smoothing)</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="dn-preset">Preset</label>
+            <select id="dn-preset">
+              <option value="none">Manual strength</option>
+              <option value="low">Low noise</option>
+              <option value="medium">Medium noise</option>
+              <option value="high">High noise</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-head"><label for="dn-strength">Strength</label><output class="range-out" id="dn-strength-out">0.45</output></div>
+            <input type="range" id="dn-strength" min="0" max="1" step="0.05" value="0.45">
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="dn-apply">{{ icon('wand') }}Apply Denoise</button>
+            <button type="button" class="btn btn-sm" id="dn-queue">+ Chain</button>
+          </div>
+        </div>
+
+        <!-- Tool panel: UPSCALE -->
+        <div class="tool-pane stack" style="gap:10px" data-pane="upscale" hidden>
+          <div class="field">
+            <label for="up-scale">Scale factor</label>
+            <select id="up-scale">
+              <option value="1.5">1.5&times;</option>
+              <option value="2" selected>2&times;</option>
+              <option value="3">3&times;</option>
+              <option value="4">4&times;</option>
+              <option value="custom">Custom resolution</option>
+            </select>
+          </div>
+          <div class="field" id="up-custom-fields" hidden>
+            <div class="grid-2" style="gap:8px">
+              <div><label for="up-w">Width (px)</label><input type="number" id="up-w" min="16" max="8000" placeholder="1024"></div>
+              <div><label for="up-h">Height (px)</label><input type="number" id="up-h" min="16" max="8000" placeholder="768"></div>
+            </div>
+          </div>
+          <div class="field">
+            <label for="up-method">Interpolation method</label>
+            <select id="up-method">
+              <option value="lanczos">Lanczos (sharp resampling)</option>
+              <option value="bicubic">Bicubic (smooth resampling)</option>
+            </select>
+          </div>
+          <div class="field">
+            <div class="field-head"><label for="up-sharpen">Controlled sharpen</label><output class="range-out" id="up-sharpen-out">0.20</output></div>
+            <input type="range" id="up-sharpen" min="0" max="1" step="0.05" value="0.20">
+          </div>
+          <p class="small muted" style="margin:0">Conventional interpolation enlarges pixels smoothly; it does not recover genuine missing detail. Output limit: <strong>{{ (app_config.max_output_pixels / 1000000)|round(1) }} MP</strong>.</p>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="up-apply">{{ icon('zoom') }}Upscale Image</button>
+            <button type="button" class="btn btn-sm" id="up-queue">+ Chain</button>
+          </div>
+        </div>
+
+        <!-- Tool panel: COLOR & LOW-LIGHT -->
+        <div class="tool-pane stack" style="gap:8px" data-pane="color" hidden>
+          <div class="field"><div class="field-head"><label for="cl-exposure">Exposure (EV)</label><output class="range-out" id="cl-exposure-out">0.0</output></div><input type="range" id="cl-exposure" min="-2" max="2" step="0.05" value="0"></div>
+          <div class="field"><div class="field-head"><label for="cl-brightness">Brightness</label><output class="range-out" id="cl-brightness-out">0.00</output></div><input type="range" id="cl-brightness" min="-0.4" max="0.4" step="0.02" value="0"></div>
+          <div class="field"><div class="field-head"><label for="cl-contrast">Contrast</label><output class="range-out" id="cl-contrast-out">1.00</output></div><input type="range" id="cl-contrast" min="0.4" max="2" step="0.05" value="1"></div>
+          <div class="field"><div class="field-head"><label for="cl-gamma">Gamma</label><output class="range-out" id="cl-gamma-out">1.00</output></div><input type="range" id="cl-gamma" min="0.4" max="2.5" step="0.05" value="1"></div>
+          <div class="field"><div class="field-head"><label for="cl-shadows">Shadows</label><output class="range-out" id="cl-shadows-out">0.00</output></div><input type="range" id="cl-shadows" min="-0.5" max="0.5" step="0.05" value="0"></div>
+          <div class="field"><div class="field-head"><label for="cl-highlights">Highlights</label><output class="range-out" id="cl-highlights-out">0.00</output></div><input type="range" id="cl-highlights" min="-0.5" max="0.5" step="0.05" value="0"></div>
+          <div class="field"><div class="field-head"><label for="cl-histeq">Histogram Eq.</label><output class="range-out" id="cl-histeq-out">0.00</output></div><input type="range" id="cl-histeq" min="0" max="1" step="0.05" value="0"></div>
+          <div class="field"><div class="field-head"><label for="cl-clahe">CLAHE (local)</label><output class="range-out" id="cl-clahe-out">0.00</output></div><input type="range" id="cl-clahe" min="0" max="1" step="0.05" value="0"></div>
+          <div class="field"><div class="field-head"><label for="cl-wb">White balance</label><output class="range-out" id="cl-wb-out">0.00</output></div><input type="range" id="cl-wb" min="0" max="1" step="0.05" value="0"></div>
+          <div class="field"><div class="field-head"><label for="cl-sat">Saturation</label><output class="range-out" id="cl-sat-out">1.00</output></div><input type="range" id="cl-sat" min="0" max="2" step="0.05" value="1"></div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="cl-apply">{{ icon('sparkles') }}Apply Color</button>
+            <button type="button" class="btn btn-sm" id="cl-queue">+ Chain</button>
+            <button type="button" class="btn btn-sm" id="cl-reset">Zero</button>
+          </div>
+        </div>
+
+        <!-- Tool panel: OLD PHOTO & DOCUMENTS -->
+        <div class="tool-pane stack" style="gap:10px" data-pane="old_doc" hidden>
+          <div class="field">
+            <label for="od-mode">Preset mode</label>
+            <select id="od-mode">
+              <option value="old_photo">Old photograph (faded color + denoise + contrast)</option>
+              <option value="document">Document (grayscale + bg cleanup + text contrast)</option>
+            </select>
+          </div>
+          <div id="od-old-opts" class="field">
+            <div class="field-head"><label for="od-denoise">Denoise strength</label><output class="range-out" id="od-denoise-out">0.35</output></div>
+            <input type="range" id="od-denoise" min="0" max="1" step="0.05" value="0.35">
+          </div>
+          <div id="od-doc-opts" class="stack" style="gap:8px" hidden>
+            <label class="check"><input type="checkbox" id="od-bg-clean" checked><span>Clean uneven background lighting</span></label>
+            <label class="check"><input type="checkbox" id="od-adaptive"><span>Adaptive thresholding (high-contrast B&amp;W)</span></label>
+            <label class="check"><input type="checkbox" id="od-persp-on"><span>Manual 4-corner perspective correction (normalized 0–1)</span></label>
+            <div id="od-corners" class="corner-grid" hidden>
+              <div><label for="c-tlx">TL x</label><input type="number" id="c-tlx" min="0" max="1" step="0.01" value="0.05"></div>
+              <div><label for="c-tly">TL y</label><input type="number" id="c-tly" min="0" max="1" step="0.01" value="0.05"></div>
+              <div><label for="c-trx">TR x</label><input type="number" id="c-trx" min="0" max="1" step="0.01" value="0.95"></div>
+              <div><label for="c-try">TR y</label><input type="number" id="c-try" min="0" max="1" step="0.01" value="0.05"></div>
+              <div><label for="c-brx">BR x</label><input type="number" id="c-brx" min="0" max="1" step="0.01" value="0.95"></div>
+              <div><label for="c-bry">BR y</label><input type="number" id="c-bry" min="0" max="1" step="0.01" value="0.95"></div>
+              <div><label for="c-blx">BL x</label><input type="number" id="c-blx" min="0" max="1" step="0.01" value="0.05"></div>
+              <div><label for="c-bly">BL y</label><input type="number" id="c-bly" min="0" max="1" step="0.01" value="0.95"></div>
+            </div>
+            <p class="small muted" style="margin:0">Never invents or replaces unreadable text.</p>
+          </div>
+          <div class="btn-row">
+            <button type="button" class="btn btn-primary" id="od-apply">{{ icon('wand') }}Apply Preset</button>
+            <button type="button" class="btn btn-sm" id="od-queue">+ Chain</button>
+          </div>
+        </div>
+
+        <!-- Tool panel: BATCH info -->
+        <div class="tool-pane stack" style="gap:10px" data-pane="batch" hidden>
+          <p class="small muted" style="margin:0">Process up to <strong>{{ app_config.max_batch_images }}</strong> images sequentially in memory to stay within server RAM limits. Download individually or as one client-side ZIP.</p>
+          <p class="small muted" style="margin:0">Use the Batch Processing workspace below.</p>
+        </div>
+
+        <!-- Tool panel: DEMO info -->
+        <div class="tool-pane stack" style="gap:10px" data-pane="demo" hidden>
+          <p class="small muted" style="margin:0">Run a clean sample photo through synthetic Gaussian/motion blur + optional noise, then restore it and measure genuine full-reference MSE, PSNR and SSIM against the clean original.</p>
+          <p class="small muted" style="margin:0">Use the Synthetic Degradation Lab below.</p>
+        </div>
+
+        <hr style="margin:6px 0">
+        <!-- Output format controls (always available) -->
+        <div class="field">
+          <div class="grid-2" style="gap:8px">
+            <div>
+              <label for="rs-format">Output format</label>
+              <select id="rs-format">
+                <option value="png" selected>PNG (lossless)</option>
+                <option value="webp">WebP</option>
+                <option value="jpeg">JPEG</option>
+              </select>
+            </div>
+            <div id="rs-quality-wrap" hidden>
+              <div class="field-head"><label for="rs-quality">Quality</label><output class="range-out" id="rs-quality-out">92</output></div>
+              <input type="range" id="rs-quality" min="10" max="100" step="1" value="92">
+            </div>
+          </div>
+        </div>
+        <div id="rs-pipeline-box" class="stack" style="gap:6px" hidden>
+          <div class="field-head"><span class="small"><strong>Chained pipeline</strong></span><button type="button" class="btn btn-sm btn-ghost" id="rs-pipe-clear">Clear</button></div>
+          <div class="pipeline-chips" id="rs-pipe-chips"></div>
+          <button type="button" class="btn btn-accent" id="rs-pipe-run">{{ icon('play') }}Run Chained Pipeline</button>
+        </div>
+        <div id="rs-progress" hidden>
+          <div class="progress-bar"><div class="progress-fill"></div></div>
+          <p class="small muted" id="rs-progress-text" style="margin:4px 0 0">Processing in memory…</p>
+        </div>
+      </div>
+    </aside>
+
+    <!-- CENTER: Large Interactive Preview Stage -->
+    <section class="panel restore-stage-panel" aria-label="Image preview stage">
+      <div class="restore-stage-toolbar">
+        <input type="file" id="rs-file-input" class="sr-only" accept="image/*,.png,.jpg,.jpeg,.webp,.bmp,.tif,.tiff,.gif,.ico,.avif,.ppm,.pgm">
+        <button type="button" class="btn btn-sm" id="rs-browse">{{ icon('upload') }}Upload</button>
+        <select id="rs-sample-select" aria-label="Choose a built-in sample photo" style="width:auto;max-width:165px;padding:4px 28px 4px 8px;font-size:0.78rem"></select>
+        <button type="button" class="btn btn-sm" id="rs-load-sample">Load Sample</button>
+        <span class="grow"></span>
+        <div class="seg" role="radiogroup" aria-label="Comparison view mode" id="rs-view-seg">
+          <label><input type="radio" name="rs-view" value="original">Orig</label>
+          <label><input type="radio" name="rs-view" value="enhanced" checked>Result</label>
+          <label><input type="radio" name="rs-view" value="sbs">Split</label>
+          <label><input type="radio" name="rs-view" value="divider">Slider</label>
+          <label><input type="radio" name="rs-view" value="diff">Diff</label>
+        </div>
+      </div>
+      <div class="restore-stage-toolbar" style="border-radius:0;padding:6px 12px;background:var(--panel)">
+        <div class="btn-row" style="gap:4px">
+          <button type="button" class="btn btn-sm btn-ghost" id="rs-zoom-out" aria-label="Zoom out">&minus;</button>
+          <span class="range-out" id="rs-zoom-out-val">Fit</span>
+          <button type="button" class="btn btn-sm btn-ghost" id="rs-zoom-in" aria-label="Zoom in">+</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="rs-zoom-fit">Fit</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="rs-zoom-100">100%</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="rs-fullscreen" aria-label="Toggle fullscreen">{{ icon('maximize') }}</button>
+        </div>
+        <span class="grow"></span>
+        <div class="btn-row" style="gap:4px">
+          <button type="button" class="btn btn-sm" id="rs-undo" disabled title="Undo last operation">{{ icon('undo') }}Undo</button>
+          <button type="button" class="btn btn-sm" id="rs-redo" disabled title="Redo operation">{{ icon('redo') }}Redo</button>
+          <button type="button" class="btn btn-sm btn-ghost" id="rs-reset" disabled>Reset</button>
+        </div>
+      </div>
+      <div class="restore-canvas-wrap" id="rs-canvas-wrap">
+        <div class="restore-empty dropzone" id="rs-empty">
+          {{ icon('image') }}
+          <p><strong>Drop a photograph here</strong>, click Upload, or press <kbd>Ctrl+V</kbd> to paste from clipboard.</p>
+          <p class="small muted">Supports JPG, PNG, WebP, BMP, TIFF, GIF, AVIF and more. Processed strictly in RAM — never saved on the server.</p>
+          <div class="btn-row" style="justify-content:center;margin-top:10px">
+            <button type="button" class="btn btn-primary btn-sm" id="rs-empty-browse">{{ icon('upload') }}Browse Image</button>
+            <button type="button" class="btn btn-sm" id="rs-empty-sample">Try Sample Photo</button>
+          </div>
+        </div>
+        <div id="rs-stage-content" hidden style="width:100%;display:flex;justify-content:center"></div>
+      </div>
+      <div class="restore-stage-foot">
+        <span id="rs-status-badge" class="badge na">No image loaded</span>
+        <span id="rs-stage-meta" class="mono small">Max working side: {{ app_config.max_restore_dimension }} px ({{ app_config.profile }} profile)</span>
+      </div>
+    </section>
+
+    <!-- RIGHT: Metrics, Explanation & Universal Downloads -->
+    <aside class="panel restore-metrics" aria-label="Metrics and downloads">
+      <div class="panel-head"><h2>Output &amp; metrics</h2><span class="sub" id="rs-elapsed">—</span></div>
+      <div class="panel-body stack" style="gap:12px">
+        <div id="rs-resize-warn" class="notice warn" role="alert" hidden>
+          {{ icon('alert') }}<div><p class="small" id="rs-resize-warn-text" style="margin:0"></p></div>
+        </div>
+        <div id="rs-dims-box" class="small muted">Upload an image or load a sample to inspect diagnostics.</div>
+        <div id="rs-auto-box" class="advisor-result" hidden></div>
+        <div id="rs-metrics-table"></div>
+        <div class="notice info" style="padding:8px 10px" role="note">
+          {{ icon('info') }}
+          <div><p class="small" style="margin:0">No-reference metrics describe brightness, contrast, edges &amp; noise. <strong>PSNR/SSIM/MSE are intentionally NOT shown</strong> against a blurry user upload (use Demo Lab for clean-reference tests).</p></div>
+        </div>
+        <div id="rs-downloads"></div>
+      </div>
+    </aside>
+  </div>
+
+  <!-- ================================================= Batch Processing Workspace -->
+  <section class="panel" id="rs-batch-section" aria-labelledby="batch-title" hidden>
+    <div class="panel-head">
+      <h2 id="batch-title">Batch image processing (sequential)</h2>
+      <span class="sub">up to {{ app_config.max_batch_images }} images · client-side ZIP assembly</span>
+    </div>
+    <div class="panel-body stack">
+      <div class="grid-3" style="gap:12px;align-items:end">
+        <div class="field">
+          <label for="bt-files">Choose multiple images</label>
+          <input type="file" id="bt-files" multiple accept="image/*,.png,.jpg,.jpeg,.webp,.bmp,.tif,.tiff,.gif,.avif">
+        </div>
+        <div class="field">
+          <label for="bt-op">Batch operation</label>
+          <select id="bt-op">
+            <option value="auto_enhance">Auto Enhance (rule-based)</option>
+            <option value="deblur_mild">Deblur — Mild preset</option>
+            <option value="deblur_motion">Deblur — Motion preset</option>
+            <option value="sharpen">Controlled edge sharpen</option>
+            <option value="svd_compress">SVD compress (rank 50)</option>
+            <option value="resize_50">Resize 50% (Lanczos)</option>
+            <option value="to_webp">Convert to WebP (strip EXIF)</option>
+            <option value="to_jpeg">Convert to JPEG (strip EXIF)</option>
+            <option value="to_png">Convert to PNG (strip EXIF)</option>
+          </select>
+        </div>
+        <div class="btn-row">
+          <button type="button" class="btn btn-primary" id="bt-run">{{ icon('play') }}Run Batch</button>
+          <button type="button" class="btn" id="bt-cancel" disabled>Cancel</button>
+          <button type="button" class="btn btn-accent" id="bt-zip" disabled>{{ icon('archive') }}Download All (ZIP)</button>
+        </div>
+      </div>
+      <div id="bt-progress" hidden>
+        <div class="progress-bar"><div class="progress-fill"></div></div>
+        <p class="small muted" id="bt-progress-text" style="margin:4px 0 0"></p>
+      </div>
+      <div id="bt-summary" class="batch-summary" hidden></div>
+      <div id="bt-results"></div>
+    </div>
+  </section>
+
+  <!-- ================================================= Synthetic Degradation Demo Lab -->
+  <section class="panel" id="rs-demo-section" aria-labelledby="demo-title" hidden>
+    <div class="panel-head">
+      <h2 id="demo-title">Synthetic degradation &amp; full-reference restoration lab</h2>
+      <span class="badge live">Clean reference available</span>
+    </div>
+    <div class="panel-body stack">
+      <p class="small muted" style="margin:0">Applies controlled synthetic blur (and optional noise) to a clean sample photo, restores it, and computes true full-reference <strong>MSE, RMSE, PSNR and SSIM</strong> against the original clean pixels.</p>
+      <div class="grid-3" style="gap:12px">
+        <div class="field"><label for="dm-sample">Clean sample</label><select id="dm-sample"></select></div>
+        <div class="field">
+          <label for="dm-blur">Synthetic blur</label>
+          <select id="dm-blur">
+            <option value="gaussian">Gaussian blur</option>
+            <option value="motion">Motion blur</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="dm-method">Restore method</label>
+          <select id="dm-method">
+            <option value="wiener">Wiener deconvolution</option>
+            <option value="richardson_lucy">Richardson-Lucy</option>
+            <option value="unsharp">Unsharp masking</option>
+            <option value="edge_sharpen">Edge sharpening</option>
+          </select>
+        </div>
+        <div class="field"><div class="field-head"><label for="dm-radius">Gaussian &sigma; / Motion length</label><output class="range-out" id="dm-radius-out">1.6</output></div><input type="range" id="dm-radius" min="0.5" max="4.0" step="0.1" value="1.6"></div>
+        <div class="field"><div class="field-head"><label for="dm-noise">Gaussian noise &sigma;</label><output class="range-out" id="dm-noise-out">0.010</output></div><input type="range" id="dm-noise" min="0" max="0.06" step="0.005" value="0.01"></div>
+        <div class="field"><div class="field-head"><label for="dm-reg">Regularization &lambda;</label><output class="range-out" id="dm-reg-out">0.020</output></div><input type="range" id="dm-reg" min="0.001" max="0.3" step="0.001" value="0.02"></div>
+      </div>
+      <div class="btn-row">
+        <button type="button" class="btn btn-primary" id="dm-run">{{ icon('play') }}Run Full-Reference Experiment</button>
+      </div>
+      <div id="dm-output" class="stack" hidden></div>
+    </div>
+  </section>
+
+  <!-- Local metadata-only history -->
+  <div id="restore-history"></div>
+</div>
+{% endblock %}
+{% block scripts %}<script type="module" src="{{ url_for('static', filename='js/image_restoration.js', v=app_version) }}"></script>{% endblock %}
